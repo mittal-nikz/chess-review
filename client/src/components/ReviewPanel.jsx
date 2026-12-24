@@ -36,7 +36,9 @@ export default function ReviewPanel({
           Reviewing… {progress}/{total}
         </p>
       )}
-      {status === 'done' && <GameSummary game={game} accuracy={accuracy} counts={counts} />}
+      {(status === 'reviewing' || status === 'done') && progress > 0 && (
+        <GameSummary game={game} accuracy={accuracy} counts={counts} />
+      )}
       {status === 'error' && (
         <div className="review-error">
           <p className="error">{error || 'Review failed.'}</p>
