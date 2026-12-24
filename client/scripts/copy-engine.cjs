@@ -3,7 +3,10 @@ const path = require("path");
 
 const SRC_DIR = path.join(__dirname, "..", "node_modules", "stockfish", "bin");
 const DEST_DIR = path.join(__dirname, "..", "public", "engine");
-const FILES = ["stockfish-19-single.js", "stockfish-19-single.wasm"];
+// The lite single-threaded build: ~1.8MB vs. ~94MB for the full engine.
+// Far more reliable to load on phones, and still much stronger than
+// needed for classifying club-level games.
+const FILES = ["stockfish-19-lite-single.js", "stockfish-19-lite-single.wasm"];
 
 fs.mkdirSync(DEST_DIR, { recursive: true });
 

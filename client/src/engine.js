@@ -1,4 +1,4 @@
-const ENGINE_URL = '/engine/stockfish-19-single.js'
+const ENGINE_URL = '/engine/stockfish-19-lite-single.js'
 
 function parseInfoLine(line) {
   const tokens = line.split(' ')
@@ -48,22 +48,38 @@ export class Engine {
   _handshake() {
     return new Promise((resolve, reject) => {
       let settled = false
+
+      const cleanup = () => {
+        this.worker.removeEventListener('message', onMessage)
+        this.worker.removeEventListener('error', onError)
+      }
+
       const onMessage = (e) => {
         if (e.data === 'uciok') this.worker.postMessage('isready')
         if (e.data === 'readyok') {
           if (settled) return
           settled = true
-          this.worker.removeEventListener('message', onMessage)
+          cleanup()
           resolve()
         }
       }
+      // Surfaces a crashed/failed-to-load worker immediately instead of
+      // waiting out the full handshake timeout.
+      const onError = (e) => {
+        if (settled) return
+        settled = true
+        cleanup()
+        reject(new Error(`Engine worker failed to load: ${e.message || 'unknown error'}`))
+      }
+
       this.worker.addEventListener('message', onMessage)
+      this.worker.addEventListener('error', onError)
       this.worker.postMessage('uci')
 
       setTimeout(() => {
         if (settled) return
         settled = true
-        this.worker.removeEventListener('message', onMessage)
+        cleanup()
         reject(new Error('Engine did not respond to startup handshake in time.'))
       }, HANDSHAKE_TIMEOUT_MS)
     })

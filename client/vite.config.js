@@ -23,10 +23,10 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // The Stockfish WASM engine is ~99MB - raise the precache limit so the
-        // service worker still caches it (default cap is a couple of MB).
+        // .wasm isn't in Workbox's default glob list - add it so the
+        // Stockfish engine file gets precached too.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,wasm}'],
-        maximumFileSizeToCacheInBytes: 150 * 1024 * 1024,
+        maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
       },
     }),
   ],
