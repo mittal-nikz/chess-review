@@ -1,23 +1,28 @@
 import GameSummary from './GameSummary'
+import PlayersRow from './PlayersRow'
+import EvalGraph from './EvalGraph'
 
-export default function ReviewPanel({ game, status, progress, total, onStart, accuracy, counts }) {
-  if (status === 'done') {
-    return <GameSummary game={game} accuracy={accuracy} counts={counts} />
-  }
-
+export default function ReviewPanel({
+  game,
+  status,
+  progress,
+  total,
+  onStart,
+  accuracy,
+  counts,
+  whiteProfile,
+  blackProfile,
+  analysis,
+  currentPly,
+  onSelectPly,
+}) {
   return (
     <div className="review-panel">
-      <div className="review-players">
-        <div className="review-player">
-          <div className="review-player-name">{game.white.username}</div>
-          <div className="subtle">{game.white.rating}</div>
-        </div>
-        <div className="review-vs subtle">vs</div>
-        <div className="review-player">
-          <div className="review-player-name">{game.black.username}</div>
-          <div className="subtle">{game.black.rating}</div>
-        </div>
-      </div>
+      <PlayersRow game={game} whiteProfile={whiteProfile} blackProfile={blackProfile} />
+
+      {progress > 0 && (
+        <EvalGraph analysis={analysis} currentPly={currentPly} onSelectPly={onSelectPly} />
+      )}
 
       {status === 'idle' && (
         <button className="analyze-button" onClick={onStart}>
@@ -25,10 +30,11 @@ export default function ReviewPanel({ game, status, progress, total, onStart, ac
         </button>
       )}
       {status === 'reviewing' && (
-        <p className="subtle">
+        <p className="subtle review-status">
           Reviewing… {progress}/{total}
         </p>
       )}
+      {status === 'done' && <GameSummary game={game} accuracy={accuracy} counts={counts} />}
     </div>
   )
 }

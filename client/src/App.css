@@ -361,23 +361,53 @@
   text-align: center;
 }
 
-.review-players {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  margin-bottom: 16px;
-}
-
-.review-player-name {
-  font-weight: 600;
-  font-size: 16px;
-}
-
 .review-panel .analyze-button {
   width: auto;
   margin-top: 0;
   padding: 10px 28px;
+}
+
+.players-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  margin-bottom: 14px;
+}
+
+.player-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.player-chip-reverse {
+  flex-direction: row-reverse;
+}
+
+.player-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #3a3834;
+}
+
+.player-avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 18px;
+  color: #9a968d;
+}
+
+.player-name {
+  font-weight: 600;
+}
+
+.review-status {
+  margin: 8px 0 0;
 }
 
 .explore-banner {

@@ -5,8 +5,8 @@ import { parseMoves, fenAtPly, applyMoves } from '../pgnUtil'
 import { Engine } from '../engine'
 import { CLASSIFICATION_INFO, classifyMove, computeGameAccuracy } from '../classify'
 import { loadCachedAnalysis, saveCachedAnalysis } from '../storage'
+import { getPlayerProfile } from '../chesscomApi'
 import EvalBar from './EvalBar'
-import EvalGraph from './EvalGraph'
 import ReviewPanel from './ReviewPanel'
 
 const DEFAULT_LAST_MOVE_STYLE = { backgroundColor: 'rgba(255, 215, 0, 0.35)' }
@@ -44,6 +44,8 @@ export default function GameDetail({ game, username, onBack }) {
   const [progress, setProgress] = useState(0)
   const [explorePath, setExplorePath] = useState([])
   const [liveEval, setLiveEval] = useState(null)
+  const [whiteProfile, setWhiteProfile] = useState(null)
+  const [blackProfile, setBlackProfile] = useState(null)
 
   const engineRef = useRef(null)
   const liveEngineRef = useRef(null)
@@ -74,6 +76,17 @@ export default function GameDetail({ game, username, onBack }) {
     setExplorePath([])
     setPly(totalPlies)
   }, [game.url, totalPlies])
+
+  useEffect(() => {
+    let cancelled = false
+    setWhiteProfile(null)
+    setBlackProfile(null)
+    getPlayerProfile(game.white.username).then((p) => !cancelled && setWhiteProfile(p))
+    getPlayerProfile(game.black.username).then((p) => !cancelled && setBlackProfile(p))
+    return () => {
+      cancelled = true
+    }
+  }, [game.white.username, game.black.username])
 
   const side = sideFor(game, username)
   const orientation = side === 'black' ? 'black' : 'white'
@@ -246,6 +259,11 @@ export default function GameDetail({ game, username, onBack }) {
         onStart={startAnalysis}
         accuracy={accuracy}
         counts={counts}
+        whiteProfile={whiteProfile}
+        blackProfile={blackProfile}
+        analysis={analysis}
+        currentPly={exploring ? -1 : ply}
+        onSelectPly={goToPly}
       />
 
       <div className="detail-layout">
@@ -288,10 +306,6 @@ export default function GameDetail({ game, username, onBack }) {
               ▶|
             </button>
           </div>
-
-          {progress > 0 && (
-            <EvalGraph analysis={analysis} currentPly={exploring ? -1 : ply} onSelectPly={goToPly} />
-          )}
         </div>
 
         <div className="move-list-column">

@@ -15,6 +15,17 @@ function openingNameFromEcoUrl(ecoUrl) {
   return decodeURIComponent(slug.replace(/-/g, ' '))
 }
 
+export async function getPlayerProfile(username) {
+  try {
+    const data = await chessComFetch(
+      `https://api.chess.com/pub/player/${encodeURIComponent(username)}`
+    )
+    return { avatar: data.avatar || null, name: data.name || null }
+  } catch {
+    return { avatar: null, name: null }
+  }
+}
+
 async function getArchives(username) {
   const data = await chessComFetch(
     `https://api.chess.com/pub/player/${encodeURIComponent(username)}/games/archives`
