@@ -19,3 +19,20 @@ export function applyMoves(baseFen, moveList) {
   for (const m of moveList) chess.move(m)
   return chess
 }
+
+// Converts a UCI move (e.g. "e7e8q") played from the given FEN into SAN
+// (e.g. "e8=Q+"), for showing the engine's suggestion in readable form.
+export function sanForUci(fen, uci) {
+  if (!uci || uci === '(none)') return null
+  const chess = new Chess(fen)
+  try {
+    const result = chess.move({
+      from: uci.slice(0, 2),
+      to: uci.slice(2, 4),
+      promotion: uci.length > 4 ? uci[4] : undefined,
+    })
+    return result?.san ?? null
+  } catch {
+    return null
+  }
+}

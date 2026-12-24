@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chessboard } from 'react-chessboard'
 import { sideFor } from '../chessResult'
-import { parseMoves, fenAtPly, applyMoves } from '../pgnUtil'
+import { parseMoves, fenAtPly, applyMoves, sanForUci } from '../pgnUtil'
 import { Engine } from '../engine'
 import { CLASSIFICATION_INFO, classifyMove, computeGameAccuracy } from '../classify'
+import { explainMove } from '../explain'
 import { loadCachedAnalysis, saveCachedAnalysis } from '../storage'
 import { getPlayerProfile } from '../chesscomApi'
 import EvalBar from './EvalBar'
+import MoveCommentary from './MoveCommentary'
 import ReviewPanel from './ReviewPanel'
 
 const DEFAULT_LAST_MOVE_STYLE = { backgroundColor: 'rgba(255, 215, 0, 0.35)' }
@@ -249,6 +251,16 @@ export default function GameDetail({ game, username, onBack }) {
     }
   }
 
+  const commentary = useMemo(() => {
+    if (exploring || !mainLineLastMove || !lastMoveClassification) return null
+    const evalBefore = analysis[ply - 1]
+    const betterSan =
+      evalBefore?.bestMove && evalBefore.bestMove !== mainLineLastMove.from + mainLineLastMove.to
+        ? sanForUci(fenAtPly(moves, ply - 1), evalBefore.bestMove)
+        : null
+    return explainMove({ move: mainLineLastMove, classification: lastMoveClassification, betterSan })
+  }, [exploring, mainLineLastMove, lastMoveClassification, analysis, ply, moves])
+
   const arrows = []
   if (currentEval?.bestMove && currentEval.bestMove !== '(none)') {
     arrows.push({
@@ -311,6 +323,8 @@ export default function GameDetail({ game, username, onBack }) {
               }}
             />
           </div>
+
+          <MoveCommentary text={commentary} category={lastMoveClassification?.category} />
 
           {exploring && (
             <div className="explore-banner">
