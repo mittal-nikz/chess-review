@@ -42,6 +42,7 @@ export default function GameDetail({ game, username, onBack }) {
   const [analysis, setAnalysis] = useState(() => Array(totalPlies + 1).fill(null))
   const [analyzing, setAnalyzing] = useState(false)
   const [progress, setProgress] = useState(0)
+  const [reviewError, setReviewError] = useState(null)
   const [explorePath, setExplorePath] = useState([])
   const [liveEval, setLiveEval] = useState(null)
   const [whiteProfile, setWhiteProfile] = useState(null)
@@ -67,6 +68,7 @@ export default function GameDetail({ game, username, onBack }) {
     runIdRef.current += 1
     setExplorePath([])
     setPly(totalPlies)
+    setReviewError(null)
 
     const cached = loadCachedAnalysis(game.url, totalPlies + 1)
     if (cached) {
@@ -119,25 +121,40 @@ export default function GameDetail({ game, username, onBack }) {
     const engine = engineRef.current
     const runId = ++runIdRef.current
     setAnalyzing(true)
+    setReviewError(null)
     setProgress(0)
     const results = []
 
-    for (let p = 0; p <= totalPlies; p++) {
-      const fen = fenAtPly(moves, p)
-      const result = await engine.evaluate(fen, { movetime: MOVETIME_MS })
+    try {
+      for (let p = 0; p <= totalPlies; p++) {
+        const fen = fenAtPly(moves, p)
+        const result = await engine.evaluate(fen, { movetime: MOVETIME_MS })
+        if (runIdRef.current !== runId) return
+        results.push(result)
+
+        setAnalysis((prev) => {
+          const next = prev.slice()
+          next[p] = result
+          return next
+        })
+        setProgress(p + 1)
+      }
+
+      setAnalyzing(false)
+      saveCachedAnalysis(game.url, results)
+    } catch (err) {
       if (runIdRef.current !== runId) return
-      results.push(result)
-
-      setAnalysis((prev) => {
-        const next = prev.slice()
-        next[p] = result
-        return next
-      })
-      setProgress(p + 1)
+      setAnalyzing(false)
+      setReviewError(err.message || 'Review failed unexpectedly.')
     }
+  }
 
-    setAnalyzing(false)
-    saveCachedAnalysis(game.url, results)
+  // Used after a failure: the existing engine may be wedged (e.g. a failed
+  // startup handshake), so replace it before trying again.
+  function retryAnalysis() {
+    engineRef.current.terminate()
+    engineRef.current = new Engine()
+    startAnalysis()
   }
 
   const classifications = useMemo(
@@ -148,7 +165,13 @@ export default function GameDetail({ game, username, onBack }) {
     [moves, analysis]
   )
 
-  const reviewStatus = progress === totalPlies + 1 ? 'done' : analyzing ? 'reviewing' : 'idle'
+  const reviewStatus = reviewError
+    ? 'error'
+    : progress === totalPlies + 1
+      ? 'done'
+      : analyzing
+        ? 'reviewing'
+        : 'idle'
 
   const { accuracy, counts } = useMemo(() => {
     const losses = { w: [], b: [] }
@@ -261,6 +284,8 @@ export default function GameDetail({ game, username, onBack }) {
         progress={progress}
         total={totalPlies + 1}
         onStart={startAnalysis}
+        onRetry={retryAnalysis}
+        error={reviewError}
         accuracy={accuracy}
         counts={counts}
         whiteProfile={whiteProfile}

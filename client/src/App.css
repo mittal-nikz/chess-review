@@ -410,6 +410,14 @@
   margin: 8px 0 0;
 }
 
+.review-error {
+  margin-top: 12px;
+}
+
+.review-error .error {
+  margin-bottom: 10px;
+}
+
 .explore-banner {
   display: flex;
   align-items: center;

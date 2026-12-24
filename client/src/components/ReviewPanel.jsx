@@ -8,6 +8,8 @@ export default function ReviewPanel({
   progress,
   total,
   onStart,
+  onRetry,
+  error,
   accuracy,
   counts,
   whiteProfile,
@@ -35,6 +37,14 @@ export default function ReviewPanel({
         </p>
       )}
       {status === 'done' && <GameSummary game={game} accuracy={accuracy} counts={counts} />}
+      {status === 'error' && (
+        <div className="review-error">
+          <p className="error">{error || 'Review failed.'}</p>
+          <button className="analyze-button" onClick={onRetry}>
+            Retry
+          </button>
+        </div>
+      )}
     </div>
   )
 }

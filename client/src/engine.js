@@ -31,24 +31,41 @@ function toWhitePerspective(fen, { cp, mate }) {
   }
 }
 
+const HANDSHAKE_TIMEOUT_MS = 30000
+const EVAL_TIMEOUT_BUFFER_MS = 8000
+
 export class Engine {
   constructor() {
     this.worker = new Worker(ENGINE_URL)
     this.ready = this._handshake()
+    // Callers that actually use the engine still see a handshake failure via
+    // `await this.ready`; this just stops it logging as an unhandled
+    // rejection if an engine (e.g. the exploration one) is never used.
+    this.ready.catch(() => {})
     this.queue = Promise.resolve()
   }
 
   _handshake() {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
+      let settled = false
       const onMessage = (e) => {
         if (e.data === 'uciok') this.worker.postMessage('isready')
         if (e.data === 'readyok') {
+          if (settled) return
+          settled = true
           this.worker.removeEventListener('message', onMessage)
           resolve()
         }
       }
       this.worker.addEventListener('message', onMessage)
       this.worker.postMessage('uci')
+
+      setTimeout(() => {
+        if (settled) return
+        settled = true
+        this.worker.removeEventListener('message', onMessage)
+        reject(new Error('Engine did not respond to startup handshake in time.'))
+      }, HANDSHAKE_TIMEOUT_MS)
     })
   }
 
@@ -66,21 +83,40 @@ export class Engine {
   _evaluateOnce(fen, movetime) {
     return new Promise((resolve) => {
       let lastInfo = null
+      let settled = false
+
+      const finish = (bestMove) => {
+        if (settled) return
+        settled = true
+        this.worker.removeEventListener('message', onMessage)
+        const { cp, mate } = toWhitePerspective(fen, lastInfo ?? {})
+        resolve({ depth: lastInfo?.depth ?? null, cp, mate, bestMove, pv: lastInfo?.pv ?? [] })
+      }
+
       const onMessage = (e) => {
         const line = e.data
         if (typeof line !== 'string') return
         if (line.startsWith('info depth') && line.includes(' pv ')) {
           lastInfo = parseInfoLine(line)
         } else if (line.startsWith('bestmove')) {
-          this.worker.removeEventListener('message', onMessage)
-          const bestMove = line.split(' ')[1]
-          const { cp, mate } = toWhitePerspective(fen, lastInfo ?? {})
-          resolve({ depth: lastInfo?.depth ?? null, cp, mate, bestMove, pv: lastInfo?.pv ?? [] })
+          finish(line.split(' ')[1])
         }
       }
       this.worker.addEventListener('message', onMessage)
       this.worker.postMessage(`position fen ${fen}`)
       this.worker.postMessage(`go movetime ${movetime}`)
+
+      // Safety net: if the engine never answers (dropped message, a stuck
+      // search), give up on this position instead of hanging the whole
+      // review forever. The worker is told to stop so it doesn't keep
+      // burning CPU on a search nobody is waiting for anymore.
+      setTimeout(() => {
+        if (settled) return
+        settled = true
+        this.worker.removeEventListener('message', onMessage)
+        this.worker.postMessage('stop')
+        resolve({ depth: null, cp: null, mate: null, bestMove: null, pv: [], timedOut: true })
+      }, movetime + EVAL_TIMEOUT_BUFFER_MS)
     })
   }
 
