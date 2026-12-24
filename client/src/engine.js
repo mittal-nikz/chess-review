@@ -1,4 +1,7 @@
-const ENGINE_URL = '/engine/stockfish-19-lite-single.js'
+// Root-relative (e.g. "/engine/...") would break once the site is deployed
+// under a subpath like GitHub Pages' "/chess-review/" - this stays correct
+// in both local dev (BASE_URL "/") and on a subpath deploy.
+const ENGINE_URL = `${import.meta.env.BASE_URL}engine/stockfish-19-lite-single.js`
 
 function parseInfoLine(line) {
   const tokens = line.split(' ')
