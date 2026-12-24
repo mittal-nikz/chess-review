@@ -61,20 +61,24 @@ export default function GameDetail({ game, username, onBack }) {
   }, [])
 
   // Reset per-game state whenever a different game is opened, picking up a
-  // cached review if one exists instead of re-running the engine.
+  // cached review if one exists, or starting one immediately if not -
+  // review starts as soon as the game opens, no extra click needed.
   useEffect(() => {
     runIdRef.current += 1
+    setExplorePath([])
+    setPly(totalPlies)
+
     const cached = loadCachedAnalysis(game.url, totalPlies + 1)
     if (cached) {
       setAnalysis(cached)
       setProgress(totalPlies + 1)
+      setAnalyzing(false)
     } else {
       setAnalysis(Array(totalPlies + 1).fill(null))
       setProgress(0)
+      startAnalysis()
     }
-    setAnalyzing(false)
-    setExplorePath([])
-    setPly(totalPlies)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game.url, totalPlies])
 
   useEffect(() => {
