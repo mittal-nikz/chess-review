@@ -132,6 +132,9 @@ export default function GameDetail({ game, username, onBack }) {
     setAnalyzing(true)
     setReviewError(null)
     setProgress(0)
+    // Start from blank so a re-run doesn't mix old and new results. The saved
+    // review is only replaced once the new one finishes.
+    setAnalysis(Array(totalPlies + 1).fill(null))
 
     const fens = Array.from({ length: totalPlies + 1 }, (_, p) => fenAtPly(moves, p))
     const review = reviewPositions(fens, (p, result) => {
@@ -301,7 +304,7 @@ export default function GameDetail({ game, username, onBack }) {
           status={reviewStatus}
           progress={progress}
           total={totalPlies + 1}
-          onRetry={startAnalysis}
+          onRerun={startAnalysis}
           onStartReview={() => setReviewMode(true)}
           error={reviewError}
           accuracy={accuracy}

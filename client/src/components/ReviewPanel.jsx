@@ -7,7 +7,7 @@ export default function ReviewPanel({
   status,
   progress,
   total,
-  onRetry,
+  onRerun,
   onStartReview,
   error,
   accuracy,
@@ -37,7 +37,7 @@ export default function ReviewPanel({
       {status === 'error' && (
         <div className="review-error">
           <p className="error">{error || 'Review failed.'}</p>
-          <button className="analyze-button" onClick={onRetry}>
+          <button className="analyze-button" onClick={onRerun}>
             Retry
           </button>
         </div>
@@ -46,6 +46,11 @@ export default function ReviewPanel({
       <button className="analyze-button" onClick={onStartReview}>
         Start Review
       </button>
+      {status === 'done' && (
+        <button className="review-again-button" onClick={onRerun}>
+          Review again
+        </button>
+      )}
     </div>
   )
 }

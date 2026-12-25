@@ -445,6 +445,16 @@
   margin-top: 1px;
 }
 
+.review-again-button {
+  display: block;
+  margin: 10px auto 0;
+  padding: 8px 20px;
+  border-radius: 6px;
+  border: 1px solid #44423c;
+  background: none;
+  color: #9a968d;
+}
+
 .explore-banner {
   display: flex;
   align-items: center;
@@ -456,4 +466,53 @@
   border: 1px solid rgba(129, 182, 76, 0.4);
   border-radius: 6px;
   font-size: 14px;
+}
+
+/* Long usernames must shorten rather than push the report off a phone. */
+.player-chip,
+.player-chip > div:not(.player-avatar) {
+  min-width: 0;
+}
+
+.player-avatar {
+  flex-shrink: 0;
+}
+
+.player-name,
+.summary-table th {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.summary-table {
+  table-layout: fixed;
+}
+
+.summary-table th:first-child {
+  width: 38%;
+}
+
+.summary-table th:nth-child(3) {
+  width: 40px;
+}
+
+@media (max-width: 640px) {
+  .review-panel {
+    padding: 14px 10px;
+  }
+
+  .players-row {
+    gap: 10px;
+  }
+
+  .game-summary {
+    padding: 12px 6px;
+  }
+
+  .summary-table th,
+  .summary-table td {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
 }
