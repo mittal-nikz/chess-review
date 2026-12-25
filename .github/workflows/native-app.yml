@@ -18,12 +18,8 @@ jobs:
 
       - name: Check the engine gives the same answers as the web one
         run: |
-          git clone -q https://github.com/nmrugg/stockfish.js "$RUNNER_TEMP/host"
-          git -C "$RUNNER_TEMP/host" checkout -q 6ab3d63
-          cd "$RUNNER_TEMP/host/src"
-          make net LITE_NET=yes
-          make -j"$(nproc)" build ARCH=x86-64-sse41-popcnt LITE_NET=yes >/dev/null
-          node "$GITHUB_WORKSPACE/mobile/scripts/check-engine.mjs" "$PWD/stockfish"
+          bash mobile/scripts/build-engine.sh host "$RUNNER_TEMP/stockfish"
+          node mobile/scripts/check-engine.mjs "$RUNNER_TEMP/stockfish"
 
       - uses: actions/upload-artifact@v4
         with:
