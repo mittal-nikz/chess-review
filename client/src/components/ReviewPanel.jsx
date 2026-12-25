@@ -7,8 +7,8 @@ export default function ReviewPanel({
   status,
   progress,
   total,
-  onStart,
   onRetry,
+  onStartReview,
   error,
   accuracy,
   counts,
@@ -26,11 +26,6 @@ export default function ReviewPanel({
         <EvalGraph analysis={analysis} currentPly={currentPly} onSelectPly={onSelectPly} />
       )}
 
-      {status === 'idle' && (
-        <button className="analyze-button" onClick={onStart}>
-          Start Review
-        </button>
-      )}
       {status === 'reviewing' && (
         <p className="subtle review-status">
           Reviewing… {progress}/{total}
@@ -47,6 +42,10 @@ export default function ReviewPanel({
           </button>
         </div>
       )}
+
+      <button className="analyze-button" onClick={onStartReview}>
+        Start Review
+      </button>
     </div>
   )
 }

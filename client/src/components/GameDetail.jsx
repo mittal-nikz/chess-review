@@ -45,6 +45,7 @@ export default function GameDetail({ game, username, onBack }) {
   const [analyzing, setAnalyzing] = useState(false)
   const [progress, setProgress] = useState(0)
   const [reviewError, setReviewError] = useState(null)
+  const [reviewMode, setReviewMode] = useState(false)
   const [explorePath, setExplorePath] = useState([])
   const [liveEval, setLiveEval] = useState(null)
   const [whiteProfile, setWhiteProfile] = useState(null)
@@ -71,6 +72,7 @@ export default function GameDetail({ game, username, onBack }) {
     setExplorePath([])
     setPly(totalPlies)
     setReviewError(null)
+    setReviewMode(false)
 
     const cached = loadCachedAnalysis(game.url, totalPlies + 1)
     if (cached) {
@@ -290,24 +292,30 @@ export default function GameDetail({ game, username, onBack }) {
         </h2>
       </header>
 
-      <ReviewPanel
-        game={game}
-        status={reviewStatus}
-        progress={progress}
-        total={totalPlies + 1}
-        onStart={startAnalysis}
-        onRetry={retryAnalysis}
-        error={reviewError}
-        accuracy={accuracy}
-        counts={counts}
-        whiteProfile={whiteProfile}
-        blackProfile={blackProfile}
-        analysis={analysis}
-        currentPly={exploring ? -1 : ply}
-        onSelectPly={goToPly}
-      />
+      {!reviewMode && (
+        <ReviewPanel
+          game={game}
+          status={reviewStatus}
+          progress={progress}
+          total={totalPlies + 1}
+          onRetry={retryAnalysis}
+          onStartReview={() => setReviewMode(true)}
+          error={reviewError}
+          accuracy={accuracy}
+          counts={counts}
+          whiteProfile={whiteProfile}
+          blackProfile={blackProfile}
+          analysis={analysis}
+          currentPly={exploring ? -1 : ply}
+          onSelectPly={goToPly}
+        />
+      )}
 
+      {reviewMode && (
       <div className="detail-layout">
+        <button className="link-button back-to-report" onClick={() => setReviewMode(false)}>
+          ← Back to report
+        </button>
         <div className="board-column">
           <div className="board-row">
             <EvalBar evaluation={currentEval} orientation={orientation} />
@@ -376,6 +384,7 @@ export default function GameDetail({ game, username, onBack }) {
           </ol>
         </div>
       </div>
+      )}
     </div>
   )
 }
