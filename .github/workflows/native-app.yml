@@ -26,3 +26,98 @@ jobs:
           name: engine
           path: mobile/modules/stockfish-engine/android/src/main/jniLibs
           if-no-files-found: error
+
+  app:
+    needs: engine
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: engine
+          path: mobile/modules/stockfish-engine/android/src/main/jniLibs
+
+      - run: npm ci
+        working-directory: mobile
+
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install
+        working-directory: mobile
+        env:
+          APP_VERSION_CODE: ${{ github.run_number }}
+
+      - name: Build the APK for phones
+        run: |
+          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/chess-review.apk"
+        working-directory: mobile/android
+
+      - name: Build the same app for the emulator
+        run: |
+          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/chess-review-emulator.apk"
+        working-directory: mobile/android
+
+      - name: Show what went into the APK
+        run: |
+          aapt2="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2"
+          "$aapt2" dump badging "$RUNNER_TEMP/chess-review.apk" | grep -E "^package|sdkVersion|uses-permission|native-code"
+          unzip -l "$RUNNER_TEMP/chess-review.apk" | grep -E "stockfish|index.android.bundle"
+          ls -l "$RUNNER_TEMP"/*.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chess-review-apk
+          path: ${{ runner.temp }}/chess-review.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emulator-apk
+          path: ${{ runner.temp }}/chess-review-emulator.apk
+          if-no-files-found: error
+
+  emulator:
+    needs: app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: emulator-apk
+
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Use the app on an Android phone emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          script: python3 mobile/scripts/emulator-test.py chess-review-emulator.apk shots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots

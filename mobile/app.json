@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "Chess Review",
+    "slug": "chess-review",
+    "version": "1.0.0",
+    "scheme": "chessreview",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#111316",
+    "icon": "./assets/icon.png",
+    "android": {
+      "package": "io.github.mittalnikz.chessreview.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-foreground.png",
+        "backgroundImage": "./assets/icon-background.png"
+      }
+    },
+    "web": { "bundler": "metro", "output": "single" },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        { "image": "./assets/icon-foreground.png", "backgroundColor": "#111316", "imageWidth": 220 }
+      ],
+      [
+        "expo-build-properties",
+        { "android": { "minSdkVersion": 29, "useLegacyPackaging": true } }
+      ],
+      [
+        "expo-audio",
+        { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": false }
+      ]
+    ]
+  }
+}

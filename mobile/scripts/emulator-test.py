@@ -1,0 +1,197 @@
+"""Drives the app on an Android emulator: sign in, review a game, step through
+it and try moves, saving screenshots and the screen's text along the way.
+
+    python3 emulator-test.py app.apk output-folder
+
+Signs in as "erik", the example account in chess.com's API documentation.
+"""
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+PACKAGE = 'io.github.mittalnikz.chessreview.app'
+ACCOUNT = 'erik'
+apk, out = sys.argv[1], Path(sys.argv[2])
+out.mkdir(parents=True, exist_ok=True)
+report = []
+
+
+def note(line):
+    print(line, flush=True)
+    report.append(line)
+    (out / 'report.txt').write_text('\n'.join(report) + '\n')
+
+
+def adb(*args, check=True):
+    return subprocess.run(['adb', *args], check=check, capture_output=True, text=True, errors='replace').stdout
+
+
+def shot(name):
+    png = subprocess.run(['adb', 'exec-out', 'screencap', '-p'], check=True, capture_output=True).stdout
+    (out / f'{name}.png').write_bytes(png)
+
+
+def nodes():
+    for _ in range(5):
+        adb('shell', 'rm', '-f', '/sdcard/ui.xml', check=False)
+        adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml', check=False)
+        try:
+            return list(ET.fromstring(adb('shell', 'cat', '/sdcard/ui.xml', check=False)).iter('node'))
+        except ET.ParseError:
+            time.sleep(1)  # The screen was still changing.
+    return []
+
+
+def labels(node):
+    return [v for v in (node.get('text'), node.get('content-desc')) if v]
+
+
+def screen_text():
+    return ' | '.join(v for node in nodes() for v in labels(node))
+
+
+def find(pattern=None, kind=None):
+    for node in nodes():
+        if kind and node.get('class') == kind:
+            return node
+        if pattern and any(re.search(pattern, v) for v in labels(node)):
+            return node
+    return None
+
+
+def wait(pattern=None, kind=None, timeout=90):
+    end = time.time() + timeout
+    while time.time() < end:
+        node = find(pattern, kind)
+        if node is not None:
+            return node
+        # A slow emulator sometimes claims a system app is stuck.
+        if find(r"isn't responding") is not None:
+            tap(find(r'^Wait$'))
+        time.sleep(1)
+    shot('failed')
+    note(f'FAILED: never saw {pattern or kind}')
+    note(f'On screen: {screen_text()}')
+    finish(1)
+
+
+def bounds(node):
+    return [int(n) for n in re.findall(r'\d+', node.get('bounds'))]
+
+
+def tap_at(x, y):
+    adb('shell', 'input', 'tap', str(round(x)), str(round(y)))
+    time.sleep(1.2)
+
+
+def tap(node):
+    x1, y1, x2, y2 = bounds(node)
+    tap_at((x1 + x2) / 2, (y1 + y2) / 2)
+
+
+def square(name):
+    """The centre of a square such as "e2", whichever way up the board is."""
+    board = wait(r'^Chessboard')
+    x1, y1, x2, _ = bounds(board)
+    size = (x2 - x1) / 8
+    file, rank = 'abcdefgh'.index(name[0]), int(name[1])
+    flipped = 'black at the bottom' in ' '.join(labels(board))
+    col = 7 - file if flipped else file
+    row = rank - 1 if flipped else 8 - rank
+    return x1 + (col + 0.5) * size, y1 + (row + 0.5) * size
+
+
+def engines_running():
+    return [line.strip() for line in adb('shell', 'ps', '-A', '-o', 'NAME').splitlines() if 'stockfish' in line]
+
+
+def finish(code):
+    log = adb('logcat', '-d', '-v', 'brief', check=False)
+    (out / 'logcat.txt').write_text(log)
+    errors = [
+        line for line in log.splitlines()
+        if 'FATAL EXCEPTION' in line or re.match(r'E/ReactNativeJS', line)
+    ]
+    note(f'Errors in the log: {len(errors)}')
+    for line in errors[:20]:
+        note(f'  {line}')
+    sys.exit(code or (1 if errors else 0))
+
+
+def start():
+    adb('shell', 'am', 'start', '-W', '-n', f'{PACKAGE}/.MainActivity')
+
+
+adb('install', '-r', apk)
+adb('logcat', '-c')
+start()
+
+wait(r'^Show my games$', timeout=180)
+shot('01-welcome')
+tap(wait(kind='android.widget.EditText'))
+adb('shell', 'input', 'text', ACCOUNT)
+adb('shell', 'input', 'keyevent', '66')
+
+card = wait(r'^Game against ', timeout=120)
+time.sleep(3)
+shot('02-games')
+note(f'Games list: {screen_text()[:600]}')
+
+tap(wait(r'^Game against '))
+began = time.time()
+note(f'Engines while analysing: {engines_running()}')
+shot('03-analysing')
+wait(r'^Review again$', timeout=420)
+note(f'Review finished after about {time.time() - began:.0f}s')
+shot('04-report')
+note(f'Report: {screen_text()}')
+
+tap(wait(r'^Start review$'))
+wait(r'^Next move$')
+shot('05-board-start')
+for _ in range(7):
+    tap(wait(r'^Next move$'))
+shot('06-board-move-7')
+note(f'After seven moves: {screen_text()[:300]}')
+tap(wait(r'^Flip board$'))
+shot('07-flipped')
+tap(wait(r'^Flip board$'))
+
+# Try a move by dragging, then one by tapping.
+tap(wait(r'^First move$'))
+(ax, ay), (bx, by) = square('e2'), square('e4')
+adb('shell', 'input', 'swipe', *(str(round(v)) for v in (ax, ay, bx, by)), '600')
+time.sleep(3)
+shot('08-dragged')
+note(f'Drag e2-e4: {"worked" if find(r"Trying your own moves") is not None else "FAILED"}')
+tap(wait(r'^Back to the game$'))
+tap_at(*square('d2'))
+shot('09-selected')
+tap_at(*square('d4'))
+time.sleep(3)
+shot('10-tapped')
+note(f'Tap d2-d4: {"worked" if find(r"Trying your own moves") is not None else "FAILED"}')
+tap(wait(r'^Back to the game$'))
+tap(wait(r'^Last move$'))
+shot('11-board-end')
+
+adb('shell', 'input', 'keyevent', '4')
+wait(r'^Start review$')
+adb('shell', 'input', 'keyevent', '4')
+wait(r'^Game against ')
+time.sleep(2)
+shot('12-games-with-accuracy')
+
+# Signed in and saved reviews should survive a restart.
+adb('shell', 'am', 'force-stop', PACKAGE)
+start()
+wait(r'^Game against ', timeout=120)
+time.sleep(2)
+shot('13-reopened')
+tap(wait(r'^Game against '))
+wait(r'^Review again$', timeout=20)
+note(f'Saved review reopened: {screen_text()[:200]}')
+finish(0 if not any('FAILED' in line for line in report) else 1)

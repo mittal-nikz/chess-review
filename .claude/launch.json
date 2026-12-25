@@ -8,6 +8,12 @@
       "port": 5173
     },
     {
+      "name": "mobile",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["-y", "-p", "node@22", "node", "mobile/node_modules/expo/bin/cli", "start", "mobile", "--port", "8081"],
+      "port": 8081
+    },
+    {
       "name": "preview",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "preview"],
