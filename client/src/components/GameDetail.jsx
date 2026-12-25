@@ -4,7 +4,8 @@ import { sideFor } from '../chessResult'
 import { parseMoves, fenAtPly, applyMoves, sanForUci, terminalEval } from '../pgnUtil'
 import { Engine } from '../engine'
 import { reviewPositions } from '../review'
-import { CLASSIFICATION_INFO, classifyMove, computeGameAccuracy } from '../classify'
+import { CLASSIFICATION_INFO, classifyMove } from '../classify'
+import { moveScore, gameAccuracy } from '../accuracy'
 import { explainMove } from '../explain'
 import { loadCachedAnalysis, saveCachedAnalysis } from '../storage'
 import { getPlayerProfile } from '../chesscomApi'
@@ -176,19 +177,19 @@ export default function GameDetail({ game, username, onBack }) {
         : 'idle'
 
   const { accuracy, counts } = useMemo(() => {
-    const losses = { w: [], b: [] }
+    const scores = { w: [], b: [] }
     const categoryCounts = { w: {}, b: {} }
     classifications.forEach((c, i) => {
       if (!c) return
       const color = moves[i].color
-      losses[color].push(c.loss)
+      scores[color].push(moveScore(color, analysis[i], analysis[i + 1]))
       categoryCounts[color][c.category] = (categoryCounts[color][c.category] || 0) + 1
     })
     return {
-      accuracy: { white: computeGameAccuracy(losses.w), black: computeGameAccuracy(losses.b) },
+      accuracy: { white: gameAccuracy(scores.w), black: gameAccuracy(scores.b) },
       counts: categoryCounts,
     }
-  }, [classifications, moves])
+  }, [classifications, moves, analysis])
 
   const mainLineFen = ply === 0 ? moves[0]?.before ?? fenAtPly(moves, 0) : moves[ply - 1].after
   const exploring = explorePath.length > 0

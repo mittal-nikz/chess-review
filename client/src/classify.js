@@ -138,19 +138,3 @@ export function classifyMove({ move, ply, evalBefore, evalAfter }) {
   if (loss < THRESH.excellent) return { category: 'excellent', loss }
   return { category: 'good', loss }
 }
-
-export function moveAccuracyFromLoss(loss) {
-  const acc = 103.1668 * Math.exp(-0.04354 * loss) - 3.1669
-  return Math.max(0, Math.min(100, acc))
-}
-
-// Blends the plain mean with the harmonic mean so a few bad moves pull the
-// score down more than a plain average would, without needing a full
-// volatility-weighted model.
-export function computeGameAccuracy(losses) {
-  if (losses.length === 0) return null
-  const accuracies = losses.map(moveAccuracyFromLoss)
-  const arithmetic = accuracies.reduce((a, b) => a + b, 0) / accuracies.length
-  const harmonic = accuracies.length / accuracies.reduce((a, b) => a + 1 / Math.max(b, 0.01), 0)
-  return (arithmetic + harmonic) / 2
-}

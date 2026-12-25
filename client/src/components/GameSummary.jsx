@@ -5,11 +5,11 @@ export default function GameSummary({ game, accuracy, counts }) {
     <div className="game-summary">
       <div className="accuracy-row">
         <div className="accuracy-box">
-          <div className="accuracy-value">{accuracy.white ? accuracy.white.toFixed(1) : '–'}</div>
+          <div className="accuracy-value">{accuracy.white?.toFixed(1) ?? '–'}</div>
           <div className="subtle">Accuracy</div>
         </div>
         <div className="accuracy-box">
-          <div className="accuracy-value">{accuracy.black ? accuracy.black.toFixed(1) : '–'}</div>
+          <div className="accuracy-value">{accuracy.black?.toFixed(1) ?? '–'}</div>
           <div className="subtle">Accuracy</div>
         </div>
       </div>
