@@ -2,6 +2,12 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      live_url:
+        description: >-
+          Dev server to load the screens from (e.g. http://192.168.1.5:5173).
+          Leave empty for the normal app.
+        default: ''
 
 jobs:
   apk:
@@ -22,6 +28,22 @@ jobs:
         working-directory: client
         run: npm ci
 
+      # A second app, "Chess Review Live", that shows changes as they are made.
+      - name: Point the live app at the dev server
+        if: inputs.live_url != ''
+        working-directory: client
+        env:
+          LIVE_URL: ${{ inputs.live_url }}
+        run: |
+          node -e '
+            const fs = require("fs")
+            const config = JSON.parse(fs.readFileSync("capacitor.config.json"))
+            config.server = { url: process.env.LIVE_URL, cleartext: true }
+            fs.writeFileSync("capacitor.config.json", JSON.stringify(config, null, 2))
+          '
+          sed -i 's/>Chess Review</>Chess Review Live</g' android/app/src/main/res/values/strings.xml
+          echo "APK_LIVE=true" >> "$GITHUB_ENV"
+
       - name: Build the app files and copy them into the Android project
         working-directory: client
         run: npm run build:native
@@ -34,6 +56,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: chess-review-apk
+          name: ${{ inputs.live_url != '' && 'chess-review-live-apk' || 'chess-review-apk' }}
           path: client/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

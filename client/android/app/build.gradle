@@ -18,6 +18,12 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // The live build installs next to the normal app.
+            if (System.getenv("APK_LIVE")) {
+                applicationIdSuffix ".live"
+            }
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
