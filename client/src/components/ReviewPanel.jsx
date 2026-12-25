@@ -1,56 +1,72 @@
-import GameSummary from './GameSummary'
+import TopBar from './TopBar'
 import PlayersRow from './PlayersRow'
 import EvalGraph from './EvalGraph'
+import GameSummary from './GameSummary'
+import { RefreshIcon } from './Icons'
 
+// The report screen: how the game went, before stepping through the moves.
 export default function ReviewPanel({
   game,
   status,
   progress,
   total,
+  onBack,
   onRerun,
   onStartReview,
+  onSelectPly,
   error,
   accuracy,
   counts,
+  classifications,
   whiteProfile,
   blackProfile,
   analysis,
-  currentPly,
-  onSelectPly,
 }) {
   return (
-    <div className="review-panel">
-      <PlayersRow game={game} whiteProfile={whiteProfile} blackProfile={blackProfile} />
+    <div className="screen">
+      <TopBar title="Game report" onBack={onBack} />
 
-      {progress > 0 && (
-        <EvalGraph analysis={analysis} currentPly={currentPly} onSelectPly={onSelectPly} />
-      )}
+      <main className="content">
+        <PlayersRow game={game} whiteProfile={whiteProfile} blackProfile={blackProfile} />
 
-      {status === 'reviewing' && (
-        <p className="subtle review-status">
-          Reviewing… {progress}/{total}
-        </p>
-      )}
-      {(status === 'reviewing' || status === 'done') && progress > 0 && (
-        <GameSummary game={game} accuracy={accuracy} counts={counts} />
-      )}
-      {status === 'error' && (
-        <div className="review-error">
-          <p className="error">{error || 'Review failed.'}</p>
-          <button className="analyze-button" onClick={onRerun}>
-            Retry
+        <EvalGraph analysis={analysis} classifications={classifications} onSelectPly={onSelectPly} />
+
+        {status === 'reviewing' && (
+          <div className="progress">
+            <div className="progress-track">
+              <div className="progress-fill" style={{ width: `${(progress / total) * 100}%` }} />
+            </div>
+            <span>
+              Analysing {progress}/{total}
+            </span>
+          </div>
+        )}
+
+        {status === 'error' && (
+          <div className="card error-card">
+            <p>{error || 'Review failed.'}</p>
+            <button className="button primary" onClick={onRerun}>
+              Retry
+            </button>
+          </div>
+        )}
+
+        {status !== 'error' && <GameSummary accuracy={accuracy} counts={counts} />}
+
+        {game.opening && <p className="opening-note">{game.opening}</p>}
+      </main>
+
+      <footer className="action-bar">
+        {status === 'done' && (
+          <button className="button secondary" onClick={onRerun}>
+            <RefreshIcon />
+            Review again
           </button>
-        </div>
-      )}
-
-      <button className="analyze-button" onClick={onStartReview}>
-        Start Review
-      </button>
-      {status === 'done' && (
-        <button className="review-again-button" onClick={onRerun}>
-          Review again
+        )}
+        <button className="button primary grow" onClick={onStartReview}>
+          Start review
         </button>
-      )}
+      </footer>
     </div>
   )
 }

@@ -3,18 +3,20 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
-export default defineConfig({
+// `--mode native` builds the files bundled into the Android app, which needs
+// no service worker.
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
-    VitePWA({
+    mode !== 'native' && VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png'],
       manifest: {
         name: 'Chess Review',
         short_name: 'Chess Review',
         description: 'Stockfish-powered move-by-move review for your chess.com games',
-        theme_color: '#1b1a17',
-        background_color: '#1b1a17',
+        theme_color: '#111316',
+        background_color: '#111316',
         display: 'standalone',
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -36,4 +38,4 @@ export default defineConfig({
   preview: {
     host: true,
   },
-})
+}))

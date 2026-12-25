@@ -1,28 +1,34 @@
-function Avatar({ username, url }) {
-  if (url) {
-    return <img className="player-avatar" src={url} alt="" />
-  }
-  return <div className="player-avatar player-avatar-fallback">{username[0]?.toUpperCase()}</div>
+import Avatar from './Avatar'
+import { CrownIcon } from './Icons'
+import { gameResult } from '../format'
+
+function Player({ player, profile }) {
+  const won = player.result === 'win'
+  return (
+    <div className={won ? 'versus-player won' : 'versus-player'}>
+      <div className="versus-avatar">
+        <Avatar name={player.username} url={profile?.avatar} size={60} />
+        {won && (
+          <span className="crown">
+            <CrownIcon />
+          </span>
+        )}
+      </div>
+      <div className="versus-name">{player.username}</div>
+      <div className="muted">{player.rating}</div>
+    </div>
+  )
 }
 
 export default function PlayersRow({ game, whiteProfile, blackProfile }) {
   return (
-    <div className="players-row">
-      <div className="player-chip">
-        <Avatar username={game.white.username} url={whiteProfile?.avatar} />
-        <div>
-          <div className="player-name">{game.white.username}</div>
-          <div className="subtle">{game.white.rating}</div>
-        </div>
+    <div className="versus">
+      <Player player={game.white} profile={whiteProfile} />
+      <div className="versus-middle">
+        <div className="versus-result">{gameResult(game)}</div>
+        <div className="muted capitalize">{game.timeClass}</div>
       </div>
-      <div className="subtle">vs</div>
-      <div className="player-chip player-chip-reverse">
-        <div>
-          <div className="player-name">{game.black.username}</div>
-          <div className="subtle">{game.black.rating}</div>
-        </div>
-        <Avatar username={game.black.username} url={blackProfile?.avatar} />
-      </div>
+      <Player player={game.black} profile={blackProfile} />
     </div>
   )
 }

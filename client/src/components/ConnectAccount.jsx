@@ -10,21 +10,25 @@ export default function ConnectAccount({ onConnect }) {
   }
 
   return (
-    <div className="centered-screen">
-      <form className="connect-card" onSubmit={handleSubmit}>
-        <h1>Chess Review</h1>
-        <p className="subtle">
-          Enter your chess.com username to pull your games. No password needed
-          &mdash; we only read your public game history.
-        </p>
+    <div className="screen welcome">
+      <img className="welcome-logo" src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" />
+      <h1>Chess Review</h1>
+      <p className="muted">Review as many of your chess.com games as you like.</p>
+      <form onSubmit={handleSubmit}>
         <input
-          autoFocus
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder="chess.com username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="go"
         />
-        <button type="submit">Connect</button>
+        <button type="submit" className="button primary" disabled={!value.trim()}>
+          Show my games
+        </button>
       </form>
+      <p className="muted small">No password needed. Only your public games are read.</p>
     </div>
   )
 }

@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.mittalnikz.chessreview",
+  "appName": "Chess Review",
+  "webDir": "dist",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force",
+    "backgroundColor": "#111316"
+  }
+}

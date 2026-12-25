@@ -13,15 +13,15 @@ const THRESH = {
 }
 
 export const CLASSIFICATION_INFO = {
-  brilliant: { tag: '!!', icon: '!!', label: 'Brilliant', color: '#26c2c2' },
-  best: { tag: '\u2605', icon: '\u2605', label: 'Best', color: '#81b64c' },
-  excellent: { tag: '!', icon: '\u{1F44D}', label: 'Excellent', color: '#81b64c' },
-  good: { tag: '', icon: '\u2713', label: 'Good', color: '#95b9c7' },
-  book: { tag: '', icon: '\u{1F4D6}', label: 'Book', color: '#a88865' },
-  inaccuracy: { tag: '?!', icon: '?!', label: 'Inaccuracy', color: '#e5a445' },
-  mistake: { tag: '?', icon: '?', label: 'Mistake', color: '#e58f45' },
-  miss: { tag: '?', icon: '\u2715', label: 'Miss', color: '#e5736d' },
-  blunder: { tag: '??', icon: '??', label: 'Blunder', color: '#c5473f' },
+  brilliant: { tag: '!!', label: 'Brilliant', color: '#1fbfb8' },
+  best: { tag: '\u2605', label: 'Best', color: '#6fae3f' },
+  excellent: { tag: '!', label: 'Excellent', color: '#93bf4f' },
+  good: { tag: '', label: 'Good', color: '#7fa37a' },
+  book: { tag: '', label: 'Book', color: '#b08a68' },
+  inaccuracy: { tag: '?!', label: 'Inaccuracy', color: '#e8b023' },
+  mistake: { tag: '?', label: 'Mistake', color: '#e8862f' },
+  miss: { tag: '?', label: 'Miss', color: '#e96d5f' },
+  blunder: { tag: '??', label: 'Blunder', color: '#d9362f' },
 }
 
 // Matches the order chess.com's own review screen lists categories in.

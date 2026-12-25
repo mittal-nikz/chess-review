@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Chessboard } from 'react-chessboard'
 import { sideFor } from '../chessResult'
 import { parseMoves, fenAtPly, applyMoves, sanForUci, terminalEval } from '../pgnUtil'
 import { Engine } from '../engine'
@@ -9,13 +8,12 @@ import { moveScore, gameAccuracy } from '../accuracy'
 import { explainMove } from '../explain'
 import { loadCachedAnalysis, saveCachedAnalysis } from '../storage'
 import { getPlayerProfile } from '../chesscomApi'
-import EvalBar from './EvalBar'
-import MoveCommentary from './MoveCommentary'
 import ReviewPanel from './ReviewPanel'
+import BoardView from './BoardView'
 
-const DEFAULT_LAST_MOVE_STYLE = { backgroundColor: 'rgba(255, 215, 0, 0.35)' }
+const LAST_MOVE_COLOR = 'rgba(255, 221, 51, 0.45)'
 const MOVETIME_MS = 800
-const BEST_MOVE_ARROW_COLOR = 'rgba(129, 182, 76, 0.9)'
+const BEST_MOVE_ARROW_COLOR = 'rgba(111, 174, 63, 0.9)'
 
 function hexToRgba(hex, alpha) {
   const r = parseInt(hex.slice(1, 3), 16)
@@ -24,30 +22,18 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
-function MoveButton({ san, active, onClick, classification }) {
-  const info = classification ? CLASSIFICATION_INFO[classification.category] : null
-  return (
-    <button className={active ? 'move active' : 'move'} onClick={onClick}>
-      {san}
-      {info?.tag && (
-        <span className="move-tag" style={{ color: active ? 'inherit' : info.color }}>
-          {info.tag}
-        </span>
-      )}
-    </button>
-  )
-}
-
-export default function GameDetail({ game, username, onBack }) {
+export default function GameDetail({ game, username, boardOpen, onOpenBoard, onBack }) {
   const moves = useMemo(() => parseMoves(game.pgn), [game.pgn])
   const totalPlies = moves.length
 
-  const [ply, setPly] = useState(totalPlies)
+  const [ply, setPly] = useState(0)
   const [analysis, setAnalysis] = useState(() => Array(totalPlies + 1).fill(null))
   const [analyzing, setAnalyzing] = useState(false)
   const [progress, setProgress] = useState(0)
   const [reviewError, setReviewError] = useState(null)
-  const [reviewMode, setReviewMode] = useState(false)
+  const [flipped, setFlipped] = useState(false)
+  const [selected, setSelected] = useState(null)
+  const [showBetter, setShowBetter] = useState(false)
   const [explorePath, setExplorePath] = useState([])
   const [liveEval, setLiveEval] = useState(null)
   const [whiteProfile, setWhiteProfile] = useState(null)
@@ -73,10 +59,7 @@ export default function GameDetail({ game, username, onBack }) {
   useEffect(() => {
     runIdRef.current += 1
     reviewRef.current?.cancel()
-    setExplorePath([])
-    setPly(totalPlies)
     setReviewError(null)
-    setReviewMode(false)
 
     const cached = loadCachedAnalysis(game.url, totalPlies + 1)
     if (cached) {
@@ -104,15 +87,21 @@ export default function GameDetail({ game, username, onBack }) {
     }
   }, [game.white.username, game.black.username])
 
-  const side = sideFor(game, username)
-  const orientation = side === 'black' ? 'black' : 'white'
+  const playedBlack = sideFor(game, username) === 'black'
+  const orientation = playedBlack !== flipped ? 'black' : 'white'
 
   function clamp(n) {
     return Math.max(0, Math.min(totalPlies, n))
   }
 
-  function goToPly(p) {
+  function resetExplore() {
     setExplorePath([])
+    setSelected(null)
+    setShowBetter(false)
+  }
+
+  function goToPly(p) {
+    resetExplore()
     setPly(clamp(p))
   }
 
@@ -223,52 +212,76 @@ export default function GameDetail({ game, username, onBack }) {
     }
   }, [exploring, exploreChess])
 
-  function handlePieceDrop({ sourceSquare, targetSquare }) {
-    const baseFen = exploring ? exploreChess.fen() : mainLineFen
-    const chess = applyMoves(baseFen, [])
-    let result
+  // "Show the better move" looks at the position before the move, without
+  // leaving it in the move list.
+  const showingBetter = showBetter && !exploring && ply > 0
+  const displayFen = exploring
+    ? exploreChess.fen()
+    : showingBetter
+      ? moves[ply - 1].before
+      : mainLineFen
+
+  // Both ways of trying a move: dragging a piece, or tapping it then a square.
+  function playMove(from, to) {
     try {
-      result = chess.move({ from: sourceSquare, to: targetSquare, promotion: 'q' })
+      applyMoves(displayFen, []).move({ from, to, promotion: 'q' })
     } catch {
       return false
     }
-    if (!result) return false
-    setExplorePath((prev) => [...prev, { from: sourceSquare, to: targetSquare, promotion: 'q' }])
+    if (showingBetter) setPly(ply - 1)
+    setShowBetter(false)
+    setExplorePath((prev) => [...prev, { from, to, promotion: 'q' }])
+    setSelected(null)
     return true
   }
 
-  const displayFen = exploring ? exploreChess.fen() : mainLineFen
+  function handlePieceDrop({ sourceSquare, targetSquare }) {
+    return Boolean(targetSquare) && playMove(sourceSquare, targetSquare)
+  }
+
+  function handleSquareClick({ square }) {
+    if (selected && playMove(selected, square)) return
+    const chess = applyMoves(displayFen, [])
+    const piece = chess.get(square)
+    setSelected(piece?.color === chess.turn() && square !== selected ? square : null)
+  }
+
   const mainLineLastMove = ply > 0 ? moves[ply - 1] : null
-  const exploreLastMove = exploring ? explorePath[explorePath.length - 1] : null
+  const lastMove = exploring
+    ? explorePath[explorePath.length - 1]
+    : showingBetter
+      ? null
+      : mainLineLastMove
   const lastMoveClassification = !exploring && ply > 0 ? classifications[ply - 1] : null
-  const currentEval = exploring ? liveEval : analysis[ply]
+  const currentEval = exploring ? liveEval : analysis[showingBetter ? ply - 1 : ply]
+  const betterMove =
+    ply > 0 && analysis[ply - 1] ? sanForUci(moves[ply - 1].before, analysis[ply - 1].bestMove) : null
 
-  const lastMoveStyle = lastMoveClassification
-    ? { backgroundColor: hexToRgba(CLASSIFICATION_INFO[lastMoveClassification.category].color, 0.45) }
-    : DEFAULT_LAST_MOVE_STYLE
-
-  let squareStyles = {}
-  if (exploring && exploreLastMove) {
-    squareStyles = {
-      [exploreLastMove.from]: DEFAULT_LAST_MOVE_STYLE,
-      [exploreLastMove.to]: DEFAULT_LAST_MOVE_STYLE,
-    }
-  } else if (!exploring && mainLineLastMove) {
-    squareStyles = {
-      [mainLineLastMove.from]: lastMoveStyle,
-      [mainLineLastMove.to]: lastMoveStyle,
+  const squareStyles = {}
+  if (lastMove) {
+    const color = lastMoveClassification && !exploring
+      ? hexToRgba(CLASSIFICATION_INFO[lastMoveClassification.category].color, 0.5)
+      : LAST_MOVE_COLOR
+    squareStyles[lastMove.from] = { backgroundColor: color }
+    squareStyles[lastMove.to] = { backgroundColor: color }
+  }
+  if (selected) {
+    squareStyles[selected] = { backgroundColor: LAST_MOVE_COLOR }
+    for (const target of applyMoves(displayFen, []).moves({ square: selected, verbose: true })) {
+      squareStyles[target.to] = {
+        ...squareStyles[target.to],
+        backgroundImage: target.captured
+          ? 'radial-gradient(circle, transparent 62%, rgba(0, 0, 0, 0.3) 64%)'
+          : 'radial-gradient(circle, rgba(0, 0, 0, 0.3) 20%, transparent 22%)',
+      }
     }
   }
 
   const commentary = useMemo(() => {
     if (exploring || !mainLineLastMove || !lastMoveClassification) return null
-    const evalBefore = analysis[ply - 1]
-    const betterSan =
-      evalBefore?.bestMove && evalBefore.bestMove !== mainLineLastMove.from + mainLineLastMove.to
-        ? sanForUci(fenAtPly(moves, ply - 1), evalBefore.bestMove)
-        : null
+    const betterSan = betterMove === mainLineLastMove.san ? null : betterMove
     return explainMove({ move: mainLineLastMove, classification: lastMoveClassification, betterSan })
-  }, [exploring, mainLineLastMove, lastMoveClassification, analysis, ply, moves])
+  }, [exploring, mainLineLastMove, lastMoveClassification, betterMove])
 
   const arrows = []
   if (currentEval?.bestMove && currentEval.bestMove !== '(none)') {
@@ -279,119 +292,67 @@ export default function GameDetail({ game, username, onBack }) {
     })
   }
 
-  const movePairs = []
-  for (let i = 0; i < moves.length; i += 2) {
-    movePairs.push({
-      number: i / 2 + 1,
-      white: { move: moves[i], ply: i + 1, index: i },
-      black: moves[i + 1] ? { move: moves[i + 1], ply: i + 2, index: i + 1 } : null,
-    })
+  if (!boardOpen) {
+    return (
+      <ReviewPanel
+        game={game}
+        status={reviewStatus}
+        progress={progress}
+        total={totalPlies + 1}
+        onBack={onBack}
+        onRerun={startAnalysis}
+        onStartReview={() => {
+          goToPly(0)
+          onOpenBoard()
+        }}
+        onSelectPly={(p) => {
+          goToPly(p)
+          onOpenBoard()
+        }}
+        error={reviewError}
+        accuracy={accuracy}
+        counts={counts}
+        classifications={classifications}
+        whiteProfile={whiteProfile}
+        blackProfile={blackProfile}
+        analysis={analysis}
+      />
+    )
   }
 
   return (
-    <div className="page detail-page">
-      <header className="page-header">
-        <button className="link-button" onClick={onBack}>
-          ← Back to games
-        </button>
-        <h2>
-          {game.white.username} vs {game.black.username}
-        </h2>
-      </header>
-
-      {!reviewMode && (
-        <ReviewPanel
-          game={game}
-          status={reviewStatus}
-          progress={progress}
-          total={totalPlies + 1}
-          onRerun={startAnalysis}
-          onStartReview={() => setReviewMode(true)}
-          error={reviewError}
-          accuracy={accuracy}
-          counts={counts}
-          whiteProfile={whiteProfile}
-          blackProfile={blackProfile}
-          analysis={analysis}
-          currentPly={exploring ? -1 : ply}
-          onSelectPly={goToPly}
-        />
-      )}
-
-      {reviewMode && (
-      <div className="detail-layout">
-        <button className="link-button back-to-report" onClick={() => setReviewMode(false)}>
-          ← Back to report
-        </button>
-        <div className="board-column">
-          <div className="board-row">
-            <EvalBar evaluation={currentEval} orientation={orientation} />
-            <Chessboard
-              options={{
-                id: 'review-board',
-                position: displayFen,
-                boardOrientation: orientation,
-                allowDragging: true,
-                squareStyles,
-                arrows,
-                onPieceDrop: handlePieceDrop,
-              }}
-            />
-          </div>
-
-          <MoveCommentary text={commentary} category={lastMoveClassification?.category} />
-
-          {exploring && (
-            <div className="explore-banner">
-              <span>Exploring your own moves</span>
-              <button className="link-button" onClick={() => setExplorePath([])}>
-                Back to game
-              </button>
-            </div>
-          )}
-
-          <div className="nav-controls">
-            <button onClick={() => goToPly(0)} disabled={ply === 0 && !exploring}>
-              |◀
-            </button>
-            <button onClick={() => goToPly(ply - 1)} disabled={ply === 0 && !exploring}>
-              ◀
-            </button>
-            <button onClick={() => goToPly(ply + 1)} disabled={ply === totalPlies && !exploring}>
-              ▶
-            </button>
-            <button onClick={() => goToPly(totalPlies)} disabled={ply === totalPlies && !exploring}>
-              ▶|
-            </button>
-          </div>
-        </div>
-
-        <div className="move-list-column">
-          {game.opening && <p className="subtle">{game.opening}</p>}
-          <ol className="move-list">
-            {movePairs.map((pair) => (
-              <li key={pair.number}>
-                <span className="move-number">{pair.number}.</span>
-                <MoveButton
-                  san={pair.white.move.san}
-                  active={!exploring && pair.white.ply === ply}
-                  onClick={() => goToPly(pair.white.ply)}
-                  classification={classifications[pair.white.index]}
-                />
-                {pair.black && (
-                  <MoveButton
-                    san={pair.black.move.san}
-                    active={!exploring && pair.black.ply === ply}
-                    onClick={() => goToPly(pair.black.ply)}
-                    classification={classifications[pair.black.index]}
-                  />
-                )}
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
-      )}
-    </div>
+    <BoardView
+      game={game}
+      moves={moves}
+      ply={ply}
+      onSelectPly={goToPly}
+      classifications={classifications}
+      accuracy={accuracy}
+      orientation={orientation}
+      onFlip={() => setFlipped((f) => !f)}
+      onBack={onBack}
+      position={displayFen}
+      squareStyles={squareStyles}
+      arrows={arrows}
+      badge={
+        lastMoveClassification && !showingBetter
+          ? { square: mainLineLastMove.to, category: lastMoveClassification.category }
+          : null
+      }
+      betterMove={betterMove}
+      showingBetter={showingBetter}
+      onShowBetter={(show) => {
+        setSelected(null)
+        setShowBetter(show)
+      }}
+      onPieceDrop={handlePieceDrop}
+      onSquareClick={handleSquareClick}
+      evaluation={currentEval}
+      exploring={exploring}
+      onBackToGame={resetExplore}
+      commentary={commentary}
+      whiteProfile={whiteProfile}
+      blackProfile={blackProfile}
+    />
   )
 }

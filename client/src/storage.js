@@ -1,5 +1,13 @@
 const PREFIX = 'chessReview.analysis.'
 
+export function hasCachedAnalysis(gameUrl) {
+  try {
+    return localStorage.getItem(PREFIX + gameUrl) !== null
+  } catch {
+    return false
+  }
+}
+
 export function loadCachedAnalysis(gameUrl, expectedLength) {
   try {
     const raw = localStorage.getItem(PREFIX + gameUrl)

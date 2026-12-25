@@ -1,47 +1,35 @@
 import { CATEGORY_ORDER, CLASSIFICATION_INFO } from '../classify'
+import { CategoryIcon } from './Icons'
+import { formatAccuracy } from '../format'
 
-export default function GameSummary({ game, accuracy, counts }) {
+export default function GameSummary({ accuracy, counts }) {
   return (
-    <div className="game-summary">
+    <section className="card">
       <div className="accuracy-row">
-        <div className="accuracy-box">
-          <div className="accuracy-value">{accuracy.white?.toFixed(1) ?? '–'}</div>
-          <div className="subtle">Accuracy</div>
-        </div>
-        <div className="accuracy-box">
-          <div className="accuracy-value">{accuracy.black?.toFixed(1) ?? '–'}</div>
-          <div className="subtle">Accuracy</div>
-        </div>
+        <div className="accuracy-value white">{formatAccuracy(accuracy.white)}</div>
+        <div className="accuracy-label">Accuracy</div>
+        <div className="accuracy-value black">{formatAccuracy(accuracy.black)}</div>
       </div>
-      <table className="summary-table">
-        <thead>
-          <tr>
-            <th></th>
-            <th>{game.white.username}</th>
-            <th></th>
-            <th>{game.black.username}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {CATEGORY_ORDER.map((category) => {
-            const info = CLASSIFICATION_INFO[category]
-            const whiteCount = counts.w[category] || 0
-            const blackCount = counts.b[category] || 0
-            return (
-              <tr key={category}>
-                <td className="category-label">{info.label}</td>
-                <td className="category-count">{whiteCount}</td>
-                <td>
-                  <span className="category-badge" style={{ background: info.color }}>
-                    {info.icon}
-                  </span>
-                </td>
-                <td className="category-count">{blackCount}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
+      <ul className="category-list">
+        {CATEGORY_ORDER.map((category) => {
+          const info = CLASSIFICATION_INFO[category]
+          const cell = (count) => (
+            <span className="category-count" style={count ? { color: info.color } : undefined}>
+              {count}
+            </span>
+          )
+          return (
+            <li key={category}>
+              {cell(counts.w[category] || 0)}
+              <span className="category-name">
+                <CategoryIcon category={category} />
+                {info.label}
+              </span>
+              {cell(counts.b[category] || 0)}
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }
