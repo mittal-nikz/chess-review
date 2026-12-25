@@ -1,8 +1,10 @@
 """Drives the app on an Android emulator: sign in, review a game, step through
 it and try moves, saving screenshots and the screen's text along the way.
 
-    python3 emulator-test.py app.apk output-folder
+    python3 emulator-test.py app.apk output-folder [--dev]
 
+With --dev, checks the development build instead: that it loads the app from
+this machine's server, and that an edit to the code shows up by itself.
 Signs in as "erik", the example account in chess.com's API documentation.
 """
 import re
@@ -12,7 +14,8 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-PACKAGE = 'io.github.mittalnikz.chessreview.app'
+DEV = '--dev' in sys.argv
+PACKAGE = 'io.github.mittalnikz.chessreview.app' + ('.dev' if DEV else '')
 ACCOUNT = 'erik'
 apk, out = sys.argv[1], Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
@@ -71,6 +74,9 @@ def wait(pattern=None, kind=None, timeout=90):
         # A slow emulator sometimes claims a system app is stuck.
         if find(r"isn't responding") is not None:
             tap(find(r'^Wait$'))
+        # The development build introduces its developer menu the first time.
+        if DEV and find(r'developer menu') is not None and find(r'^Continue$') is not None:
+            tap(find(r'^Continue$'))
         time.sleep(1)
     shot('failed')
     note(f'FAILED: never saw {pattern or kind}')
@@ -122,14 +128,30 @@ def finish(code):
 
 
 def start():
-    adb('shell', 'am', 'start', '-W', '-n', f'{PACKAGE}/.MainActivity')
+    if not DEV:
+        adb('shell', 'am', 'start', '-W', '-n', f'{PACKAGE}/.MainActivity')
+        return
+    # The development build opens on a list of computers; this link picks the
+    # one running the emulator.
+    link = 'exp+chess-review://expo-development-client/?url=http%3A%2F%2F10.0.2.2%3A8081'
+    adb('shell', f"am start -W -a android.intent.action.VIEW -d '{link}' {PACKAGE}")
+
+
+def check_live_reload():
+    """Edits a button's text on this machine and waits for the app to show it."""
+    screen = Path('mobile/app/report.js')
+    screen.write_text(screen.read_text().replace('>Start review<', '>Start review now<'))
+    began = time.time()
+    wait(r'^Start review now$', timeout=120)
+    note(f'An edit on the computer showed on the phone after about {time.time() - began:.0f}s')
+    shot('05-after-edit')
 
 
 adb('install', '-r', apk)
 adb('logcat', '-c')
 start()
 
-wait(r'^Show my games$', timeout=180)
+wait(r'^Show my games$', timeout=300)
 shot('01-welcome')
 tap(wait(kind='android.widget.EditText'))
 adb('shell', 'input', 'text', ACCOUNT)
@@ -148,6 +170,10 @@ wait(r'^Review again$', timeout=420)
 note(f'Review finished after about {time.time() - began:.0f}s')
 shot('04-report')
 note(f'Report: {screen_text()}')
+
+if DEV:
+    check_live_reload()
+    finish(0)
 
 tap(wait(r'^Start review$'))
 wait(r'^Next move$')

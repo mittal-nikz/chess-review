@@ -2,6 +2,11 @@ name: Native app
 
 on:
   workflow_dispatch:
+    inputs:
+      dev_build:
+        description: Build the development app, which loads its code from your computer
+        type: boolean
+        default: false
 
 jobs:
   engine:
@@ -30,6 +35,9 @@ jobs:
   app:
     needs: engine
     runs-on: ubuntu-latest
+    env:
+      VARIANT: ${{ inputs.dev_build && 'debug' || 'release' }}
+      APP_NAME: ${{ inputs.dev_build && 'chess-review-dev' || 'chess-review' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -59,36 +67,37 @@ jobs:
         working-directory: mobile
         env:
           APP_VERSION_CODE: ${{ github.run_number }}
+          APP_VARIANT: ${{ inputs.dev_build && 'dev' || '' }}
 
       - name: Build the APK for phones
         run: |
-          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
-          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/chess-review.apk"
+          ./gradlew "assemble${VARIANT^}" -PreactNativeArchitectures=arm64-v8a
+          cp "app/build/outputs/apk/$VARIANT/app-$VARIANT.apk" "$RUNNER_TEMP/$APP_NAME.apk"
         working-directory: mobile/android
 
       - name: Build the same app for the emulator
         run: |
-          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64
-          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/chess-review-emulator.apk"
+          ./gradlew "assemble${VARIANT^}" -PreactNativeArchitectures=x86_64
+          cp "app/build/outputs/apk/$VARIANT/app-$VARIANT.apk" "$RUNNER_TEMP/emulator.apk"
         working-directory: mobile/android
 
       - name: Show what went into the APK
         run: |
           aapt2="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2"
-          "$aapt2" dump badging "$RUNNER_TEMP/chess-review.apk" | grep -E "^package|sdkVersion|uses-permission|native-code"
-          unzip -l "$RUNNER_TEMP/chess-review.apk" | grep -E "stockfish|index.android.bundle"
+          "$aapt2" dump badging "$RUNNER_TEMP/$APP_NAME.apk" | grep -E "^package|sdkVersion|uses-permission|native-code"
+          unzip -l "$RUNNER_TEMP/$APP_NAME.apk" | grep -E "stockfish|index.android.bundle"
           ls -l "$RUNNER_TEMP"/*.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: chess-review-apk
-          path: ${{ runner.temp }}/chess-review.apk
+          name: ${{ env.APP_NAME }}-apk
+          path: ${{ runner.temp }}/${{ env.APP_NAME }}.apk
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         with:
           name: emulator-apk
-          path: ${{ runner.temp }}/chess-review-emulator.apk
+          path: ${{ runner.temp }}/emulator.apk
           if-no-files-found: error
 
   emulator:
@@ -100,6 +109,27 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: emulator-apk
+
+      # The development app has no code of its own: serve it from this machine,
+      # as your computer does for your phone.
+      - uses: actions/setup-node@v4
+        if: inputs.dev_build
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Start the development server
+        if: inputs.dev_build
+        run: |
+          npm ci
+          # CI mode would switch off reloading on changes.
+          CI=false EXPO_NO_TELEMETRY=1 nohup npx expo start --dev-client --port 8081 > "$GITHUB_WORKSPACE/metro.log" 2>&1 &
+          for _ in $(seq 60); do curl -sf http://localhost:8081/status && break; sleep 2; done
+          # Bundle once ahead of time, so the app isn't kept waiting.
+          url="$(curl -sf -H "expo-platform: android" -H "accept: application/expo+json,application/json" http://localhost:8081/ | jq -r .launchAsset.url)"
+          curl -sf -o /dev/null "$url"
+        working-directory: mobile
 
       - name: Let the emulator use hardware acceleration
         run: |
@@ -114,10 +144,12 @@ jobs:
           arch: x86_64
           profile: pixel_6
           cores: 4
-          script: python3 mobile/scripts/emulator-test.py chess-review-emulator.apk shots
+          script: python3 mobile/scripts/emulator-test.py emulator.apk shots ${{ inputs.dev_build && '--dev' || '' }}
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: screenshots
-          path: shots
+          path: |
+            shots
+            metro.log
