@@ -201,8 +201,9 @@ export default function Board({
       {...responder.panHandlers}
     >
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        {/* Laid out by flex, which leaves no hairline gaps between squares. */}
-        <View style={StyleSheet.absoluteFill}>
+        {/* Squares can land a pixel apart on some screens; the light backing
+            keeps that from showing as a dark line. */}
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.lightSquare }]}>
           {Array.from({ length: 8 }, (_, row) => (
             <View key={row} style={styles.row}>
               {Array.from({ length: 8 }, (_, col) => {
