@@ -2,7 +2,8 @@ import { evalToWinPercent } from '../winPercent'
 
 function formatSignedScore(evaluation) {
   if (!evaluation) return ''
-  const { cp, mate } = evaluation
+  const { cp, mate, winner } = evaluation
+  if (winner) return winner === 'w' ? '1-0' : '0-1'
   if (mate !== null && mate !== undefined) return `${mate > 0 ? '+' : '-'}M${Math.abs(mate)}`
   if (cp === null || cp === undefined) return ''
   const pawns = cp / 100

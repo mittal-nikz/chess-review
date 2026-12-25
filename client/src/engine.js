@@ -1,7 +1,15 @@
+import { terminalEval } from './pgnUtil'
+
 // Root-relative (e.g. "/engine/...") would break once the site is deployed
 // under a subpath like GitHub Pages' "/chess-review/" - this stays correct
 // in both local dev (BASE_URL "/") and on a subpath deploy.
 const ENGINE_URL = `${import.meta.env.BASE_URL}engine/stockfish-19-lite-single.js`
+
+const HANDSHAKE_TIMEOUT_MS = 30000
+// A search that runs longer than this is told to stop and report what it has.
+const SEARCH_CAP_MS = 10000
+// If it still says nothing after that, the worker is wedged.
+const STOP_GRACE_MS = 5000
 
 function parseInfoLine(line) {
   const tokens = line.split(' ')
@@ -25,7 +33,7 @@ function parseInfoLine(line) {
 
 // Stockfish reports score from the side-to-move's perspective. Flip it so
 // positive always means White is better, regardless of whose turn it is.
-function toWhitePerspective(fen, { cp, mate }) {
+function toWhitePerspective(fen, { cp = null, mate = null }) {
   const sideToMove = fen.split(' ')[1]
   const sign = sideToMove === 'b' ? -1 : 1
   return {
@@ -34,8 +42,7 @@ function toWhitePerspective(fen, { cp, mate }) {
   }
 }
 
-const HANDSHAKE_TIMEOUT_MS = 30000
-const EVAL_TIMEOUT_BUFFER_MS = 8000
+const noop = () => {}
 
 export class Engine {
   constructor() {
@@ -88,54 +95,62 @@ export class Engine {
     })
   }
 
-  async evaluate(fen, { movetime = 800 } = {}) {
+  // Search to a fixed `depth` (same answer on any device) or for `movetime`
+  // ms. `fresh` clears the engine's memory first, so the result doesn't depend
+  // on which positions this worker happened to search before.
+  async evaluate(fen, { depth, movetime = 800, fresh = false } = {}) {
+    const over = terminalEval(fen)
+    if (over) return over
     await this.ready
-    const run = () => this._evaluateOnce(fen, movetime)
+    const commands = [
+      ...(fresh ? ['ucinewgame'] : []),
+      `position fen ${fen}`,
+      depth ? `go depth ${depth}` : `go movetime ${movetime}`,
+    ]
+    const run = () => this._search(fen, commands)
     const result = this.queue.then(run, run)
-    this.queue = result.then(
-      () => {},
-      () => {}
-    )
+    this.queue = result.then(noop, noop)
     return result
   }
 
-  _evaluateOnce(fen, movetime) {
-    return new Promise((resolve) => {
-      let lastInfo = null
-      let settled = false
+  _search(fen, commands) {
+    return new Promise((resolve, reject) => {
+      let info = null
+      let graceTimer
 
-      const finish = (bestMove) => {
-        if (settled) return
-        settled = true
+      const cleanup = () => {
+        clearTimeout(capTimer)
+        clearTimeout(graceTimer)
         this.worker.removeEventListener('message', onMessage)
-        const { cp, mate } = toWhitePerspective(fen, lastInfo ?? {})
-        resolve({ depth: lastInfo?.depth ?? null, cp, mate, bestMove, pv: lastInfo?.pv ?? [] })
       }
-
       const onMessage = (e) => {
         const line = e.data
         if (typeof line !== 'string') return
-        if (line.startsWith('info depth') && line.includes(' pv ')) {
-          lastInfo = parseInfoLine(line)
+        // "upperbound"/"lowerbound" lines are not exact scores.
+        if (line.startsWith('info depth') && line.includes(' pv ') && !line.includes('bound')) {
+          info = parseInfoLine(line)
         } else if (line.startsWith('bestmove')) {
-          finish(line.split(' ')[1])
+          cleanup()
+          resolve({
+            depth: info?.depth ?? null,
+            ...toWhitePerspective(fen, info ?? {}),
+            bestMove: line.split(' ')[1],
+            pv: info?.pv ?? [],
+          })
         }
       }
-      this.worker.addEventListener('message', onMessage)
-      this.worker.postMessage(`position fen ${fen}`)
-      this.worker.postMessage(`go movetime ${movetime}`)
-
-      // Safety net: if the engine never answers (dropped message, a stuck
-      // search), give up on this position instead of hanging the whole
-      // review forever. The worker is told to stop so it doesn't keep
-      // burning CPU on a search nobody is waiting for anymore.
-      setTimeout(() => {
-        if (settled) return
-        settled = true
-        this.worker.removeEventListener('message', onMessage)
+      // Wait for the answer to "stop" as well: leaving it unread would hand it
+      // to the next search.
+      const capTimer = setTimeout(() => {
         this.worker.postMessage('stop')
-        resolve({ depth: null, cp: null, mate: null, bestMove: null, pv: [], timedOut: true })
-      }, movetime + EVAL_TIMEOUT_BUFFER_MS)
+        graceTimer = setTimeout(() => {
+          cleanup()
+          reject(new Error('The engine stopped responding.'))
+        }, STOP_GRACE_MS)
+      }, SEARCH_CAP_MS)
+
+      this.worker.addEventListener('message', onMessage)
+      commands.forEach((command) => this.worker.postMessage(command))
     })
   }
 

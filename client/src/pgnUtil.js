@@ -11,6 +11,16 @@ export function fenAtPly(moves, ply) {
   return moves[ply - 1].after
 }
 
+// A finished position is decided by the rules, not the engine: Stockfish has no
+// move to search there and reports no usable score. Null if play can continue.
+export function terminalEval(fen) {
+  const chess = new Chess(fen)
+  const over = { depth: 0, cp: null, mate: null, bestMove: null, pv: [] }
+  if (chess.isCheckmate()) return { ...over, mate: 0, winner: chess.turn() === 'w' ? 'b' : 'w' }
+  if (chess.isStalemate()) return { ...over, cp: 0 }
+  return null
+}
+
 // Replays a list of {from, to, promotion} moves on top of a starting FEN and
 // returns the resulting chess.js instance (used for off-the-main-line
 // exploration).

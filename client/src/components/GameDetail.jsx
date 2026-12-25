@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chessboard } from 'react-chessboard'
 import { sideFor } from '../chessResult'
-import { parseMoves, fenAtPly, applyMoves, sanForUci } from '../pgnUtil'
+import { parseMoves, fenAtPly, applyMoves, sanForUci, terminalEval } from '../pgnUtil'
 import { Engine } from '../engine'
+import { reviewPositions } from '../review'
 import { CLASSIFICATION_INFO, classifyMove, computeGameAccuracy } from '../classify'
 import { explainMove } from '../explain'
 import { loadCachedAnalysis, saveCachedAnalysis } from '../storage'
@@ -51,24 +52,26 @@ export default function GameDetail({ game, username, onBack }) {
   const [whiteProfile, setWhiteProfile] = useState(null)
   const [blackProfile, setBlackProfile] = useState(null)
 
-  const engineRef = useRef(null)
+  const reviewRef = useRef(null)
   const liveEngineRef = useRef(null)
   const runIdRef = useRef(0)
 
-  useEffect(() => {
-    engineRef.current = new Engine()
-    liveEngineRef.current = new Engine()
-    return () => {
-      engineRef.current.terminate()
-      liveEngineRef.current.terminate()
-    }
-  }, [])
+  // Engines are only started when needed; stop whatever is running on leaving.
+  useEffect(
+    () => () => {
+      reviewRef.current?.cancel()
+      liveEngineRef.current?.terminate()
+      liveEngineRef.current = null
+    },
+    []
+  )
 
   // Reset per-game state whenever a different game is opened, picking up a
   // cached review if one exists, or starting one immediately if not -
   // review starts as soon as the game opens, no extra click needed.
   useEffect(() => {
     runIdRef.current += 1
+    reviewRef.current?.cancel()
     setExplorePath([])
     setPly(totalPlies)
     setReviewError(null)
@@ -76,7 +79,9 @@ export default function GameDetail({ game, username, onBack }) {
 
     const cached = loadCachedAnalysis(game.url, totalPlies + 1)
     if (cached) {
-      setAnalysis(cached)
+      // Finished positions come from the rules, which also repairs reviews
+      // that were cached before they were handled.
+      setAnalysis(cached.map((entry, p) => terminalEval(fenAtPly(moves, p)) ?? entry))
       setProgress(totalPlies + 1)
       setAnalyzing(false)
     } else {
@@ -122,28 +127,26 @@ export default function GameDetail({ game, username, onBack }) {
   }, [ply, totalPlies])
 
   async function startAnalysis() {
-    const engine = engineRef.current
+    reviewRef.current?.cancel()
     const runId = ++runIdRef.current
     setAnalyzing(true)
     setReviewError(null)
     setProgress(0)
-    const results = []
+
+    const fens = Array.from({ length: totalPlies + 1 }, (_, p) => fenAtPly(moves, p))
+    const review = reviewPositions(fens, (p, result) => {
+      setAnalysis((prev) => {
+        const next = prev.slice()
+        next[p] = result
+        return next
+      })
+      setProgress((n) => n + 1)
+    })
+    reviewRef.current = review
 
     try {
-      for (let p = 0; p <= totalPlies; p++) {
-        const fen = fenAtPly(moves, p)
-        const result = await engine.evaluate(fen, { movetime: MOVETIME_MS })
-        if (runIdRef.current !== runId) return
-        results.push(result)
-
-        setAnalysis((prev) => {
-          const next = prev.slice()
-          next[p] = result
-          return next
-        })
-        setProgress(p + 1)
-      }
-
+      const results = await review.done
+      if (!results || runIdRef.current !== runId) return
       setAnalyzing(false)
       saveCachedAnalysis(game.url, results)
     } catch (err) {
@@ -151,14 +154,6 @@ export default function GameDetail({ game, username, onBack }) {
       setAnalyzing(false)
       setReviewError(err.message || 'Review failed unexpectedly.')
     }
-  }
-
-  // Used after a failure: the existing engine may be wedged (e.g. a failed
-  // startup handshake), so replace it before trying again.
-  function retryAnalysis() {
-    engineRef.current.terminate()
-    engineRef.current = new Engine()
-    startAnalysis()
   }
 
   const classifications = useMemo(
@@ -208,9 +203,17 @@ export default function GameDetail({ game, username, onBack }) {
       return
     }
     let cancelled = false
-    liveEngineRef.current.evaluate(exploreChess.fen(), { movetime: MOVETIME_MS }).then((result) => {
-      if (!cancelled) setLiveEval(result)
-    })
+    liveEngineRef.current ??= new Engine()
+    liveEngineRef.current
+      .evaluate(exploreChess.fen(), { movetime: MOVETIME_MS })
+      .then((result) => {
+        if (!cancelled) setLiveEval(result)
+      })
+      .catch(() => {
+        // Drop a broken engine; the next move starts a new one.
+        liveEngineRef.current?.terminate()
+        liveEngineRef.current = null
+      })
     return () => {
       cancelled = true
     }
@@ -298,7 +301,7 @@ export default function GameDetail({ game, username, onBack }) {
           status={reviewStatus}
           progress={progress}
           total={totalPlies + 1}
-          onRetry={retryAnalysis}
+          onRetry={startAnalysis}
           onStartReview={() => setReviewMode(true)}
           error={reviewError}
           accuracy={accuracy}
