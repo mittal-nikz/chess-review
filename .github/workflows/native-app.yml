@@ -7,9 +7,14 @@ on:
         description: Build the development app, which loads its code from your computer
         type: boolean
         default: false
+      retest_run:
+        description: Only run the emulator test, on the APK from this earlier run
+        type: string
+        default: ''
 
 jobs:
   engine:
+    if: inputs.retest_run == ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -102,13 +107,19 @@ jobs:
 
   emulator:
     needs: app
+    if: ${{ !cancelled() && (needs.app.result == 'success' || inputs.retest_run != '') }}
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/download-artifact@v4
         with:
           name: emulator-apk
+          run-id: ${{ inputs.retest_run || github.run_id }}
+          github-token: ${{ github.token }}
 
       # The development app has no code of its own: serve it from this machine,
       # as your computer does for your phone.

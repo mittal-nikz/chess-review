@@ -56,8 +56,8 @@ def screen_text():
     return ' | '.join(v for node in nodes() for v in labels(node))
 
 
-def find(pattern=None, kind=None):
-    for node in nodes():
+def find(pattern=None, kind=None, screen=None):
+    for node in nodes() if screen is None else screen:
         if kind and node.get('class') == kind:
             return node
         if pattern and any(re.search(pattern, v) for v in labels(node)):
@@ -65,18 +65,31 @@ def find(pattern=None, kind=None):
     return None
 
 
+def overlay_button(screen):
+    """The button that clears whatever is covering the app, if something is."""
+    # A slow emulator sometimes claims a system app is stuck.
+    if find(r"isn't responding", screen=screen) is not None:
+        return find(r'^Wait$', screen=screen)
+    # The development build introduces its developer menu the first time,
+    # then leaves it open over the app.
+    if DEV and find(r'developer menu', screen=screen) is not None:
+        return find(r'^Continue$', screen=screen)
+    if DEV and find(r'^Runtime version', screen=screen) is not None:
+        return find(r'^Close$', screen=screen)
+    return None
+
+
 def wait(pattern=None, kind=None, timeout=90):
     end = time.time() + timeout
     while time.time() < end:
-        node = find(pattern, kind)
+        screen = nodes()
+        button = overlay_button(screen)
+        if button is not None:
+            tap(button)
+            continue
+        node = find(pattern, kind, screen)
         if node is not None:
             return node
-        # A slow emulator sometimes claims a system app is stuck.
-        if find(r"isn't responding") is not None:
-            tap(find(r'^Wait$'))
-        # The development build introduces its developer menu the first time.
-        if DEV and find(r'developer menu') is not None and find(r'^Continue$') is not None:
-            tap(find(r'^Continue$'))
         time.sleep(1)
     shot('failed')
     note(f'FAILED: never saw {pattern or kind}')
