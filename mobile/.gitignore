@@ -6,3 +6,4 @@ web-build/
 /dist/
 modules/stockfish-engine/android/src/main/jniLibs/
 public/stockfish*
+public/*.apk
