@@ -20,6 +20,7 @@
     "plugins": [
       "expo-router",
       "expo-status-bar",
+      ["expo-navigation-bar", { "style": "dark", "enforceContrast": false }],
       [
         "expo-splash-screen",
         { "image": "./assets/icon-foreground.png", "backgroundColor": "#111316", "imageWidth": 220 }

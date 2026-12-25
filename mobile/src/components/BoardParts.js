@@ -26,15 +26,19 @@ function Coach({ icon, title, text, action, onAction }) {
     <View style={styles.coach}>
       {icon && <CategoryIcon category={icon} size={34} />}
       <View style={styles.coachBody}>
-        <Text style={styles.coachTitle}>{title}</Text>
+        <Text style={styles.coachTitle} maxFontSizeMultiplier={1.1}>
+          {title}
+        </Text>
         {text ? (
-          <Text style={styles.coachText} numberOfLines={3}>
+          <Text style={styles.coachText} numberOfLines={3} maxFontSizeMultiplier={1.1}>
             {text}
           </Text>
         ) : null}
         {action && (
           <Press onPress={onAction} hitSlop={8}>
-            <Text style={styles.coachAction}>{action}</Text>
+            <Text style={styles.coachAction} maxFontSizeMultiplier={1.1}>
+              {action}
+            </Text>
           </Press>
         )}
       </View>
@@ -193,11 +197,13 @@ export function NavBar({ ply, total, exploring, onSelectPly, bottom }) {
 }
 
 const styles = StyleSheet.create({
-  // A fixed height, so the board doesn't move as the text changes.
+  // A fixed height, so the board doesn't move as the text changes. It fits
+  // three lines of text and a button.
   coach: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 10,
-    height: 112,
+    height: 120,
     overflow: 'hidden',
     marginHorizontal: 12,
     marginBottom: 8,

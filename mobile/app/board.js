@@ -167,7 +167,7 @@ function Review() {
   const player = (side) => (
     <PlayerStrip player={game[side]} avatar={profiles[side]?.avatar} accuracy={accuracy[side]} />
   )
-  const boardSize = area ? Math.floor(Math.min(area.width, area.height - AROUND_BOARD) / 8) * 8 : 0
+  const boardSize = area ? Math.min(area.width, area.height - AROUND_BOARD) : 0
 
   return (
     <View style={styles.screen}>

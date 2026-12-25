@@ -201,39 +201,30 @@ export default function Board({
       {...responder.panHandlers}
     >
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        {Array.from({ length: 64 }, (_, i) => {
-          const col = i % 8
-          const row = Math.floor(i / 8)
-          const square = `${FILES[flipped ? 7 - col : col]}${flipped ? row + 1 : 8 - row}`
-          const dark = (col + row) % 2 === 1
-          return (
-            <View
-              key={square}
-              style={{
-                position: 'absolute',
-                left: col * size,
-                top: row * size,
-                width: size,
-                height: size,
-                backgroundColor: dark ? colors.darkSquare : colors.lightSquare,
-              }}
-            >
-              {highlights?.[square] && (
-                <View style={[StyleSheet.absoluteFill, { backgroundColor: highlights[square] }]} />
-              )}
-              {col === 0 && (
-                <Text style={[styles.rank, { color: dark ? colors.lightSquare : colors.darkSquare }]}>
-                  {square[1]}
-                </Text>
-              )}
-              {row === 7 && (
-                <Text style={[styles.file, { color: dark ? colors.lightSquare : colors.darkSquare }]}>
-                  {square[0]}
-                </Text>
-              )}
+        {/* Laid out by flex, which leaves no hairline gaps between squares. */}
+        <View style={StyleSheet.absoluteFill}>
+          {Array.from({ length: 8 }, (_, row) => (
+            <View key={row} style={styles.row}>
+              {Array.from({ length: 8 }, (_, col) => {
+                const square = `${FILES[flipped ? 7 - col : col]}${flipped ? row + 1 : 8 - row}`
+                const dark = (col + row) % 2 === 1
+                const ink = { color: dark ? colors.lightSquare : colors.darkSquare }
+                return (
+                  <View
+                    key={square}
+                    style={[styles.square, { backgroundColor: dark ? colors.darkSquare : colors.lightSquare }]}
+                  >
+                    {highlights?.[square] && (
+                      <View style={[StyleSheet.absoluteFill, { backgroundColor: highlights[square] }]} />
+                    )}
+                    {col === 0 && <Text style={[styles.rank, ink]}>{square[1]}</Text>}
+                    {row === 7 && <Text style={[styles.file, ink]}>{square[0]}</Text>}
+                  </View>
+                )
+              })}
             </View>
-          )
-        })}
+          ))}
+        </View>
         {pieces.map((piece) => {
           const [x, y] = origin(piece.square)
           return (
@@ -289,6 +280,8 @@ export default function Board({
 }
 
 const styles = StyleSheet.create({
+  row: { flex: 1, flexDirection: 'row' },
+  square: { flex: 1 },
   sprite: { position: 'absolute', left: 0, top: 0 },
   lifted: { zIndex: 30, elevation: 8 },
   rank: { position: 'absolute', top: 1, left: 2, fontSize: 9, fontWeight: '700' },
