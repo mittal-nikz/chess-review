@@ -1,0 +1,7 @@
+modules/stockfish-engine/android/src/main/jniLibs/
+node_modules/
+.expo/
+android/
+ios/
+web-build/
+dist/
