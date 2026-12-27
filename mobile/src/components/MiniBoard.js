@@ -3,7 +3,7 @@ import { memo, useMemo } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Svg, { Path, Rect } from 'react-native-svg'
 import { Piece, placement } from './Board'
-import { colors } from '../theme'
+import { colors, round } from '../theme'
 
 export const DARK_SQUARES = Array.from({ length: 64 }, (_, i) => [i % 8, Math.floor(i / 8)])
   .filter(([x, y]) => (x + y) % 2)
@@ -39,5 +39,5 @@ export default memo(function MiniBoard({ fen, marks = {}, side = 'w', size }) {
 })
 
 const styles = StyleSheet.create({
-  board: { borderRadius: 14, overflow: 'hidden', backgroundColor: colors.lightSquare },
+  board: { borderRadius: round(14), overflow: 'hidden', backgroundColor: colors.lightSquare },
 })

@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { Piece } from './Board'
 import { DARK_SQUARES } from './MiniBoard'
-import { colors } from '../theme'
+import { colors, round } from '../theme'
 
 // Openings happen in the middle of the board, so only that part is shown, four
 // ranks and files at least.
@@ -40,5 +40,5 @@ export default memo(function OpeningMark({ pieces, size = 64 }) {
 })
 
 const styles = StyleSheet.create({
-  mark: { borderRadius: 14, overflow: 'hidden', backgroundColor: colors.lightSquare },
+  mark: { borderRadius: round(14), overflow: 'hidden', backgroundColor: colors.lightSquare },
 })

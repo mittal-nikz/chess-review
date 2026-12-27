@@ -21,7 +21,7 @@ import { useJudge } from '../src/learn/useJudge'
 import { sideFor } from '../src/shared'
 import { useReview, useUser } from '../src/state'
 import { loadCards } from '../src/storage'
-import { colors } from '../src/theme'
+import { colors, look } from '../src/theme'
 
 // A waiting position as a step for the puzzle player, or as a board to talk
 // through if it comes from a lesson.
@@ -98,7 +98,7 @@ export default function PracticeScreen() {
 
   return (
     <View style={[styles.screen, { paddingBottom: insets.bottom + 14 }]}>
-      <StatusBar style="dark" />
+      <StatusBar style={look.dark ? 'light' : 'dark'} />
       <TopBar title={single ? 'Try it again' : 'Practice'} items={menu} />
       {cards && !single && cards.length > 0 && <Steps count={cards.length} at={at} results={results} />}
       {step?.board && (

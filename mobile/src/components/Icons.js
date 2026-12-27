@@ -24,6 +24,29 @@ export const SoundOffIcon = stroke('M4 10v4h3l5 4V6l-5 4zM16 10l5 5M21 10l-5 5')
 export const RemoveIcon = stroke('M6 6l12 12M18 6L6 18')
 export const SearchIcon = stroke('M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.3 15.3L20 20')
 
+export const CheckIcon = stroke('M5 12.5l4.5 4.5L19 7.5', 2.8)
+// A painter's palette.
+export function LookIcon({ size = 24, color = colors.muted }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path
+        d="M12 3.5a8.5 8.5 0 1 0 0 17c1.5 0 2-1 1.7-2.1-.5-1.5.3-2.9 1.9-2.9H18a2.6 2.6 0 0 0 2.6-2.8C20.2 7.4 16.6 3.5 12 3.5z"
+        fill="none"
+        stroke={color}
+        strokeWidth={2.2}
+        strokeLinejoin="round"
+      />
+      {[
+        [8, 12.4],
+        [10, 8.3],
+        [14.6, 8.3],
+      ].map(([x, y]) => (
+        <Circle key={x} cx={x} cy={y} r="1.4" fill={color} />
+      ))}
+    </Svg>
+  )
+}
+
 export function MoreIcon({ size = 24, color = colors.ink }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">

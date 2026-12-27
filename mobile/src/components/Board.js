@@ -1,19 +1,25 @@
 import { Fragment, memo, useEffect, useMemo, useRef, useState } from 'react'
 import { AccessibilityInfo, Animated, Easing, PanResponder, StyleSheet, View } from 'react-native'
 import Svg, { Line, Polygon, SvgAst, parse } from 'react-native-svg'
+import { LOOKS } from '../looks'
 import { PIECES } from '../pieces'
 import { Burst, Crown, Shout } from './BoardEffects'
 import { CategoryIcon } from './Icons'
 import { Star } from './Stars'
 import Text from './Text'
-import { colors } from '../theme'
+import { colors, look, round } from '../theme'
 
 const FILES = 'abcdefgh'
 
-// Each drawing is read once, not once per piece.
-const DRAWINGS = Object.fromEntries(Object.entries(PIECES).map(([type, xml]) => [type, parse(xml)]))
-export const Piece = memo(function Piece({ type, size }) {
-  return <SvgAst ast={DRAWINGS[type]} override={{ width: size, height: size }} />
+// Each drawing is read once for every look, not once per piece.
+const drawings = {}
+const FIRST = LOOKS.teal.pieces
+function drawing(id, type) {
+  const paints = LOOKS[id].pieces
+  return (drawings[id + type] ??= parse(Object.keys(FIRST).reduce((xml, part) => xml.replaceAll(FIRST[part], paints[part]), PIECES[type])))
+}
+export const Piece = memo(function Piece({ type, size, of = look.id }) {
+  return <SvgAst ast={drawing(of, type)} override={{ width: size, height: size }} />
 })
 
 // { e4: 'wP', ... } from a FEN.
@@ -618,7 +624,7 @@ export default function Board({
 const styles = StyleSheet.create({
   row: { flex: 1, flexDirection: 'row' },
   square: { flex: 1 },
-  rounded: { borderRadius: 16, overflow: 'hidden' },
+  rounded: { borderRadius: round(16), overflow: 'hidden' },
   sprite: { position: 'absolute', left: 0, top: 0 },
   moved: { zIndex: 5 },
   lifted: { zIndex: 30, elevation: 8 },

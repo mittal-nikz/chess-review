@@ -14,7 +14,7 @@ import { useJudge } from '../src/learn/useJudge'
 import { ratingSummary } from '../src/progress'
 import { useGames } from '../src/state'
 import { loadPuzzles, savePuzzles } from '../src/storage'
-import { colors } from '../src/theme'
+import { colors, look } from '../src/theme'
 
 export default function PuzzlesScreen() {
   const insets = useSafeAreaInsets()
@@ -55,7 +55,7 @@ export default function PuzzlesScreen() {
 
   return (
     <View style={[styles.screen, { paddingBottom: insets.bottom + 14 }]}>
-      <StatusBar style="dark" />
+      <StatusBar style={look.dark ? 'light' : 'dark'} />
       <TopBar title={TOPICS[topic] ?? 'Puzzles'} items={menu} />
       {mine && (
         <View style={styles.bar}>

@@ -25,6 +25,9 @@ async function write(key, value) {
 export const loadUsername = () => read(USERNAME)
 export const saveUsername = (name) => write(USERNAME, name)
 
+export const loadLook = () => read('look')
+export const saveLook = (id) => write('look', id)
+
 export const loadSound = () => read('sound')
 export const saveSound = (on) => write('sound', on)
 

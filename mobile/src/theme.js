@@ -1,24 +1,15 @@
-export const colors = {
-  // The sky behind the big graph, from top to bottom.
-  sky: ['#16324a', '#256070', '#4d8f8b', '#74ada0'],
-  mist: '#dcebe4',
-  bg: '#f4f8f6',
-  line: '#d9e5e0',
-  hair: '#e6eeea',
-  soft: '#dfeae6',
-  ink: '#12343b',
-  muted: '#50696c',
-  faint: '#a3b7b4',
-  accent: '#0f6e72',
-  onAccent: '#ffffff',
-  onSky: '#ffffff',
-  win: '#187a60',
-  loss: '#b5492c',
-  draw: '#8ba19f',
-  gold: '#e3b04b',
-  lightSquare: '#e9f2ee',
-  darkSquare: '#86b3aa',
-  highlight: 'rgba(227, 176, 75, 0.55)',
-  arrow: 'rgba(15, 110, 114, 0.92)',
-  graph: '#cfe1da',
+// The look you've chosen. The pages read their colours only once, when they
+// load, so index.js fills this in before any of them. See chooseLook.js.
+import { LOOKS } from './looks'
+
+export const colors = { ...LOOKS.teal.colors }
+export const look = { id: 'teal', ...LOOKS.teal }
+
+export function wear(id) {
+  if (!LOOKS[id]) return
+  Object.assign(colors, LOOKS[id].colors)
+  Object.assign(look, { id, ...LOOKS[id] })
 }
+
+// The corner of a button or a card: its own, unless the look has one for all.
+export const round = (radius) => look.corner ?? radius

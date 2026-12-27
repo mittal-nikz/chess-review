@@ -8,7 +8,7 @@ import Points from './Points'
 import Press from './Press'
 import Stars from './Stars'
 import Text from './Text'
-import { colors } from '../theme'
+import { colors, round } from '../theme'
 
 const ROW = 152
 const TILE = 72
@@ -97,7 +97,7 @@ export default memo(function Path({ lessons, states, next, width, onOpen }) {
 
 const styles = StyleSheet.create({
   lesson: { position: 'absolute', alignItems: 'center', gap: 6 },
-  tile: { width: TILE, height: TILE, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.soft },
+  tile: { width: TILE, height: TILE, borderRadius: round(23), alignItems: 'center', justifyContent: 'center', backgroundColor: colors.soft },
   begun: { backgroundColor: colors.darkSquare },
   next: { backgroundColor: colors.accent },
   title: { fontSize: 15.5, lineHeight: 20, fontWeight: 500, textAlign: 'center' },

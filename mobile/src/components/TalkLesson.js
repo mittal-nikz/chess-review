@@ -20,7 +20,7 @@ import { answer } from '../learn/practice'
 import { SKILLS } from '../learn/skills'
 import { finishLesson, keepPlace, placeIn } from '../learn/useLearning'
 import { useJudge } from '../learn/useJudge'
-import { colors } from '../theme'
+import { colors, look, round } from '../theme'
 
 // Only the boards you solve yourself count.
 function starsFor(boards, results) {
@@ -84,7 +84,7 @@ export default function TalkLesson({ lesson }) {
 
   return (
     <View style={[styles.screen, { paddingBottom: insets.bottom + 14 }]}>
-      <StatusBar style="dark" />
+      <StatusBar style={look.dark ? 'light' : 'dark'} />
       <TopBar title={playing ? `${title}, ${at + 1} of ${boards.length}` : title} items={menu} />
       {at !== null && <Parts boards={boards} at={at} results={results} />}
       {playing && (
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   end: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 24, paddingVertical: 16 },
   title: { fontSize: 32, lineHeight: 40, fontWeight: 300, letterSpacing: -0.8, textAlign: 'center' },
-  card: { alignSelf: 'stretch', gap: 14, marginTop: 14, padding: 20, borderRadius: 24, backgroundColor: colors.soft },
+  card: { alignSelf: 'stretch', gap: 14, marginTop: 14, padding: 20, borderRadius: round(24), backgroundColor: colors.soft },
   line: { flexDirection: 'row', gap: 13 },
   number: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
   numberText: { color: colors.onAccent, fontSize: 13.5, fontWeight: 600 },

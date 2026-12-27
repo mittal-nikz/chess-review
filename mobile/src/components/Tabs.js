@@ -4,7 +4,7 @@ import { memo, useEffect, useRef, useState } from 'react'
 import { Animated, Easing, StyleSheet, View } from 'react-native'
 import Press from './Press'
 import Text from './Text'
-import { colors } from '../theme'
+import { colors, round } from '../theme'
 
 const PAD = 4
 
@@ -32,8 +32,8 @@ export default memo(function Tabs({ tabs, at, onChange }) {
 })
 
 const styles = StyleSheet.create({
-  track: { flexDirection: 'row', padding: PAD, borderRadius: 26, backgroundColor: colors.soft },
-  thumb: { position: 'absolute', top: PAD, bottom: PAD, left: PAD, borderRadius: 22, backgroundColor: '#fff' },
+  track: { flexDirection: 'row', padding: PAD, borderRadius: round(26), backgroundColor: colors.soft },
+  thumb: { position: 'absolute', top: PAD, bottom: PAD, left: PAD, borderRadius: round(22), backgroundColor: colors.card },
   tab: { flex: 1, flexDirection: 'row', gap: 6, height: 44, alignItems: 'center', justifyContent: 'center' },
   label: { color: colors.muted, fontSize: 16, fontWeight: 500 },
   on: { color: colors.ink, fontWeight: 600 },

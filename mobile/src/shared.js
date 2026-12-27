@@ -1,6 +1,7 @@
 // The parts that must behave the same as the web app.
 import { CLASSIFICATION_INFO as SHARED_INFO } from '../../client/src/classify'
 import { evalToWinPercent } from '../../client/src/winPercent'
+import { look } from './theme'
 
 export { CATEGORY_ORDER, classifyMove } from '../../client/src/classify'
 export { moveScore, gameAccuracy } from '../../client/src/accuracy'
@@ -24,7 +25,7 @@ const COLORS = {
   blunder: '#c9473a',
 }
 export const CLASSIFICATION_INFO = Object.fromEntries(
-  Object.entries(SHARED_INFO).map(([category, info]) => [category, { ...info, color: COLORS[category] ?? info.color }])
+  Object.entries(SHARED_INFO).map(([category, info]) => [category, { ...info, color: look.kinds?.[category] ?? COLORS[category] ?? info.color }])
 )
 
 // One side's winning chances, 0 to 100.

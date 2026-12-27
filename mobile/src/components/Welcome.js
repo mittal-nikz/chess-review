@@ -7,7 +7,8 @@ import Press from './Press'
 import { Gradient } from './Sky'
 import Text from './Text'
 import { useUser } from '../state'
-import { colors } from '../theme'
+import { fontFor } from '../fonts'
+import { colors, look, round } from '../theme'
 
 export default function Welcome() {
   const { setUsername } = useUser()
@@ -53,10 +54,10 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     height: 56,
     marginTop: 30,
-    borderRadius: 28,
-    backgroundColor: '#fff',
+    borderRadius: round(28),
+    backgroundColor: colors.card,
     color: colors.ink,
-    fontFamily: 'HankenGrotesk_500Medium',
+    fontFamily: fontFor(500),
     fontSize: 16.5,
     textAlign: 'center',
   },
@@ -66,10 +67,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 12,
-    borderRadius: 28,
-    backgroundColor: colors.ink,
+    borderRadius: round(28),
+    backgroundColor: look.dark ? colors.accent : colors.ink,
   },
   waiting: { opacity: 0.45 },
-  buttonText: { color: colors.onSky, fontSize: 16.5, fontWeight: 600 },
+  buttonText: { color: look.dark ? colors.onAccent : colors.onSky, fontSize: 16.5, fontWeight: 600 },
   note: { color: 'rgba(255, 255, 255, 0.88)', fontSize: 13.5, textAlign: 'center', marginTop: 18 },
 })

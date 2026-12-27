@@ -3,9 +3,10 @@ import { SplashScreen, Stack } from 'expo-router'
 import { useFonts } from 'expo-font'
 import { NavigationBar } from 'expo-navigation-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
-import { FONT_FILES } from '../src/fonts'
+import Paper from '../src/components/Paper'
+import { FONT_FILES, fontFor } from '../src/fonts'
 import { GamesProvider, ReviewProvider, UserProvider } from '../src/state'
-import { colors } from '../src/theme'
+import { colors, look } from '../src/theme'
 
 // Keep the splash screen up until the fonts are ready, so text never jumps.
 SplashScreen.preventAutoHideAsync()
@@ -22,13 +23,13 @@ export default function Layout() {
       <UserProvider>
         <GamesProvider>
         <ReviewProvider>
-          {/* Dark buttons, for light pages. The package's docs say the opposite of what it does. */}
-          <NavigationBar style="dark" />
+          {/* Dark buttons for light pages. The package's docs say the opposite of what it does. */}
+          <NavigationBar style={look.dark ? 'light' : 'dark'} />
           <Stack
             screenOptions={{
               headerStyle: { backgroundColor: colors.bg },
               headerTintColor: colors.ink,
-              headerTitleStyle: { fontFamily: 'HankenGrotesk_500Medium', fontSize: 18 },
+              headerTitleStyle: { fontFamily: fontFor(500), fontSize: 18 },
               headerTitleAlign: 'center',
               headerShadowVisible: false,
               contentStyle: { backgroundColor: colors.bg },
@@ -39,6 +40,7 @@ export default function Layout() {
             <Stack.Screen name="games" options={{ title: 'All games' }} />
             <Stack.Screen name="report" options={{ headerShown: false }} />
             <Stack.Screen name="learn" options={{ headerShown: false }} />
+            <Stack.Screen name="looks" options={{ headerShown: false }} />
             <Stack.Screen name="lesson" options={{ headerShown: false }} />
             <Stack.Screen name="openings" options={{ headerShown: false }} />
             <Stack.Screen name="opening" options={{ headerShown: false }} />
@@ -46,6 +48,7 @@ export default function Layout() {
             <Stack.Screen name="practice" options={{ headerShown: false }} />
             <Stack.Screen name="board" options={{ headerShown: false, animation: 'fade' }} />
           </Stack>
+          {look.paper && <Paper />}
         </ReviewProvider>
         </GamesProvider>
       </UserProvider>

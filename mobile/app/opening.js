@@ -18,7 +18,7 @@ import { START } from '../src/learn/lessons/setup'
 import { follow, lessonFor, movesIn, nextMoves, openingOf } from '../src/learn/openings'
 import { useJudge } from '../src/learn/useJudge'
 import { applyMoves, evalToWinPercent } from '../src/shared'
-import { colors } from '../src/theme'
+import { colors, look } from '../src/theme'
 
 const MARGIN = 16
 const BUTTON = 54
@@ -240,7 +240,7 @@ export default function OpeningScreen() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="dark" />
+      <StatusBar style={look.dark ? 'light' : 'dark'} />
       <View style={styles.mist}>
         <Gradient id="openingMist" stops={[colors.mist, colors.bg]} />
       </View>

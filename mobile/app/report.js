@@ -15,7 +15,7 @@ import { gameRating } from '../src/rating'
 import { useReveal } from '../src/reveal'
 import { chancesFor, sideFor } from '../src/shared'
 import { useReview, useUser } from '../src/state'
-import { colors } from '../src/theme'
+import { colors, round } from '../src/theme'
 
 const TURNED = { win: 'it turned your way here', loss: 'it slipped away here', draw: 'the biggest swing' }
 // What the numbers are given while reviewing, so they aren't redrawn for nothing.
@@ -156,8 +156,8 @@ const styles = StyleSheet.create({
     marginTop: -OVERLAP,
     paddingTop: SHEET_TOP,
     paddingHorizontal: 26,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
+    borderTopLeftRadius: round(30),
+    borderTopRightRadius: round(30),
     backgroundColor: colors.bg,
   },
   footer: { paddingHorizontal: 26, backgroundColor: colors.bg },

@@ -35,7 +35,7 @@ import {
   sideFor,
 } from '../src/shared'
 import { useReview, useUser } from '../src/state'
-import { colors } from '../src/theme'
+import { colors, look } from '../src/theme'
 
 const MARGIN = 16
 const BUTTON = 54
@@ -356,7 +356,7 @@ function Review() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="dark" />
+      <StatusBar style={look.dark ? 'light' : 'dark'} />
       <View style={styles.mist}>
         <Gradient id="mist" stops={[colors.mist, colors.bg]} />
       </View>

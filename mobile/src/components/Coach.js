@@ -3,10 +3,11 @@
 import { useEffect, useRef } from 'react'
 import { Animated, Easing, View } from 'react-native'
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg'
+import { look } from '../theme'
 
 const CREAM = '#fbf3e2'
 const SHADE = '#e3d3b2'
-const INK = '#12343b'
+const INK = look.pieces.dark
 
 const MOODS = {
   calm: { mouth: 'M43 80q7 5 14 0', brows: ['M32 51q6 -3 12 -1', 'M56 50q6 -2 12 1'], look: 0 },

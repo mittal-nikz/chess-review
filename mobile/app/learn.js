@@ -23,7 +23,7 @@ import { drawing, sideOf } from '../src/learn/talk'
 import { useLearning, useOldGames } from '../src/learn/useLearning'
 import { ratingSummary } from '../src/progress'
 import { useGames } from '../src/state'
-import { colors } from '../src/theme'
+import { colors, round } from '../src/theme'
 
 const OVERLAP = 28
 const MARGIN = 24
@@ -232,15 +232,15 @@ const styles = StyleSheet.create({
     marginTop: -OVERLAP,
     paddingTop: 20,
     paddingHorizontal: MARGIN,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
+    borderTopLeftRadius: round(30),
+    borderTopRightRadius: round(30),
     backgroundColor: colors.bg,
   },
-  next: { gap: 14, padding: 18, borderRadius: 24, backgroundColor: colors.soft },
+  next: { gap: 14, padding: 18, borderRadius: round(24), backgroundColor: colors.soft },
   nextRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   nextTitle: { fontSize: 23, lineHeight: 29, fontWeight: 500, letterSpacing: -0.4 },
   // Holds the place of the card until it's known.
-  waiting: { height: 240, borderRadius: 24, backgroundColor: colors.soft },
+  waiting: { height: 240, borderRadius: round(24), backgroundColor: colors.soft },
   points: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 4 },
   body: { color: colors.muted, fontSize: 15.5, lineHeight: 22 },
   chapter: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginTop: 14, marginBottom: 22, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: colors.line },
@@ -252,6 +252,6 @@ const styles = StyleSheet.create({
   name: { fontSize: 18, lineHeight: 24, fontWeight: 500 },
   small: { color: colors.muted, fontSize: 14, lineHeight: 19 },
   topics: { flexDirection: 'row', flexWrap: 'wrap', gap: 9, marginTop: 12 },
-  topic: { paddingHorizontal: 16, paddingVertical: 11, borderRadius: 22, backgroundColor: colors.soft },
+  topic: { paddingHorizontal: 16, paddingVertical: 11, borderRadius: round(22), backgroundColor: colors.soft },
   topicText: { fontSize: 15, fontWeight: 500 },
 })

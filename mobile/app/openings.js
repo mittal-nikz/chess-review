@@ -11,7 +11,8 @@ import Press from '../src/components/Press'
 import { Gradient } from '../src/components/Sky'
 import Text from '../src/components/Text'
 import { countNames, familyNamed, findOpenings, FIRST_MOVES, movesIn, movesTo, openingFamilies, prepareSearch, written } from '../src/learn/openings'
-import { colors } from '../src/theme'
+import { fontFor } from '../src/fonts'
+import { colors, round } from '../src/theme'
 
 const OVERLAP = 26
 const FAMILY_HEIGHT = 88
@@ -187,22 +188,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    borderRadius: 26,
-    backgroundColor: '#fff',
+    borderRadius: round(26),
+    backgroundColor: colors.card,
   },
-  input: { flex: 1, height: 52, padding: 0, color: colors.ink, fontFamily: 'HankenGrotesk_500Medium', fontSize: 16, outlineStyle: 'none' },
+  input: { flex: 1, height: 52, padding: 0, color: colors.ink, fontFamily: fontFor(500), fontSize: 16, outlineStyle: 'none' },
   clear: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   sheet: {
     flex: 1,
     marginTop: -OVERLAP,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
+    borderTopLeftRadius: round(30),
+    borderTopRightRadius: round(30),
     overflow: 'hidden',
     backgroundColor: colors.bg,
   },
   still: { height: 64, flexGrow: 0, flexShrink: 0 },
   filters: { gap: 8, paddingHorizontal: 24, paddingTop: 18, paddingBottom: 8 },
-  filter: { height: 38, paddingHorizontal: 15, borderRadius: 19, justifyContent: 'center', backgroundColor: colors.soft },
+  filter: { height: 38, paddingHorizontal: 15, borderRadius: round(19), justifyContent: 'center', backgroundColor: colors.soft },
   filterOn: { backgroundColor: colors.accent },
   filterText: { fontSize: 14.5, fontWeight: 500 },
   count: { color: colors.muted, fontSize: 14, lineHeight: 19, paddingHorizontal: 24, paddingTop: 20, paddingBottom: 6 },

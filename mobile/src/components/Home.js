@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Avatar from './Avatar'
 import Button from './Button'
 import GameRow from './GameRow'
-import { SwitchIcon } from './Icons'
+import { LookIcon, SwitchIcon } from './Icons'
 import Press from './Press'
 import { Dot, Gradient, SkyCurve } from './Sky'
 import Text from './Text'
@@ -19,7 +19,7 @@ import { summary } from '../learn/practice'
 import { useLearning } from '../learn/useLearning'
 import { averageAccuracy, ratingSummary, winRate } from '../progress'
 import { useGames, useUser } from '../state'
-import { colors } from '../theme'
+import { colors, round } from '../theme'
 
 const SHOWN = 6
 const GRAPH = 190
@@ -120,6 +120,9 @@ export default function Home({ username }) {
             <Text style={styles.name} numberOfLines={1}>
               {username}
             </Text>
+            <Press style={styles.icon} onPress={() => router.push('/looks')} accessibilityLabel="Choose a look">
+              <LookIcon size={22} color={colors.onSky} />
+            </Press>
             <Press style={styles.icon} onPress={() => setUsername('')} accessibilityLabel="Switch account">
               <SwitchIcon size={22} color={colors.onSky} />
             </Press>
@@ -184,8 +187,8 @@ const styles = StyleSheet.create({
     marginTop: -OVERLAP,
     paddingTop: 24,
     paddingHorizontal: 24,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
+    borderTopLeftRadius: round(30),
+    borderTopRightRadius: round(30),
     backgroundColor: colors.bg,
   },
   actions: { gap: 10 },
@@ -196,6 +199,6 @@ const styles = StyleSheet.create({
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
   heading: { fontSize: 19, fontWeight: 500, letterSpacing: -0.3 },
   link: { color: colors.accent, fontSize: 15, fontWeight: 600 },
-  skeleton: { borderRadius: 20, backgroundColor: colors.soft },
+  skeleton: { borderRadius: round(20), backgroundColor: colors.soft },
   message: { fontSize: 16, lineHeight: 23, textAlign: 'center', marginTop: 12 },
 })

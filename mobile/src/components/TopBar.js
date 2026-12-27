@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Press from './Press'
 import Text from './Text'
 import { MoreIcon, PrevIcon } from './Icons'
-import { colors } from '../theme'
+import { colors, round } from '../theme'
 
 export const BAR_HEIGHT = 48
 
@@ -48,7 +48,7 @@ export default memo(function TopBar({ title, light, items }) {
       <Text number style={[styles.title, light && { color: ink }]}>
         {title}
       </Text>
-      <Press style={styles.icon} onPress={() => setOpen(true)} hitSlop={6} accessibilityLabel="More">
+      <Press style={[styles.icon, !items && styles.nothing]} disabled={!items} onPress={() => setOpen(true)} hitSlop={6} accessibilityLabel="More">
         <MoreIcon size={24} color={ink} />
       </Press>
       {open && <Menu items={items} top={insets.top + BAR_HEIGHT} onClose={() => setOpen(false)} />}
@@ -58,16 +58,17 @@ export default memo(function TopBar({ title, light, items }) {
 
 const styles = StyleSheet.create({
   bar: { height: BAR_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
+  nothing: { opacity: 0 },
   icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, textAlign: 'center', color: colors.muted, fontSize: 15 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(18, 52, 59, 0.25)' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(12, 18, 22, 0.28)' },
   menu: {
     position: 'absolute',
     right: 14,
     minWidth: 200,
     paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: '#fff',
+    borderRadius: round(20),
+    backgroundColor: colors.card,
     elevation: 6,
   },
   item: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, paddingVertical: 14 },

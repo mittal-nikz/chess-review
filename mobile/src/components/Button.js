@@ -2,7 +2,7 @@
 import { StyleSheet } from 'react-native'
 import Press from './Press'
 import Text from './Text'
-import { colors } from '../theme'
+import { colors, round } from '../theme'
 
 export default function Button({ look = 'solid', label, icon: Icon, height = 56, textSize = 16.5, disabled, style, ...props }) {
   const solid = look === 'solid' && !disabled
@@ -15,7 +15,7 @@ export default function Button({ look = 'solid', label, icon: Icon, height = 56,
       scale={0.97}
       style={[
         styles.pill,
-        { height, borderRadius: height / 2, backgroundColor: solid ? colors.accent : colors.soft },
+        { height, borderRadius: round(height / 2), backgroundColor: solid ? colors.accent : colors.soft },
         !label && { width: height, paddingHorizontal: 0 },
         style,
       ]}

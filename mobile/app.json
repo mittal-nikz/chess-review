@@ -2,7 +2,7 @@
   "expo": {
     "name": "Chess Review",
     "slug": "chess-review",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "scheme": "chessreview",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",

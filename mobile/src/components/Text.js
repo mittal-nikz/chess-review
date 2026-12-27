@@ -10,7 +10,7 @@ export default function Text({ style, number, ...props }) {
     <NativeText
       maxFontSizeMultiplier={1.15}
       {...props}
-      style={[styles.base, number && styles.number, rest, { fontFamily: fontFor(Number(fontWeight) || 400) }]}
+      style={[styles.base, number && styles.number, rest, { fontFamily: rest.fontFamily ?? fontFor(Number(fontWeight) || 400) }]}
     />
   )
 }
