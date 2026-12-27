@@ -9,7 +9,7 @@ import Text from './Text'
 import { dayLabel } from '../format'
 import { useOpenGame, useRefresh, useSummaries } from '../hooks'
 import { useGames } from '../state'
-import { colors, look } from '../theme'
+import { barStyle, colors } from '../theme'
 
 const FILTERS = [
   ['all', 'All'],
@@ -39,7 +39,7 @@ export default function GamesList() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style={look.dark ? 'light' : 'dark'} />
+      <StatusBar style={barStyle()} />
       <View style={styles.chips}>
         {FILTERS.map(([value, label]) => (
           <Button

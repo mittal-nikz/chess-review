@@ -15,7 +15,7 @@ import Text from '../src/components/Text'
 import TopBar from '../src/components/TopBar'
 import { chooseLook } from '../src/chooseLook'
 import { LOOKS } from '../src/looks'
-import { colors, look } from '../src/theme'
+import { barStyle, colors, look } from '../src/theme'
 
 const SQUARE = 38
 // A corner of a board, row by row.
@@ -89,7 +89,7 @@ export default function LooksScreen() {
   }
   return (
     <View style={styles.screen}>
-      <StatusBar style={look.dark ? 'light' : 'dark'} />
+      <StatusBar style={barStyle()} />
       <TopBar title="Choose a look" />
       {changing ? (
         <View style={styles.wait}>

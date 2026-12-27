@@ -13,3 +13,7 @@ export function wear(id) {
 
 // The corner of a button or a card: its own, unless the look has one for all.
 export const round = (radius) => look.corner ?? radius
+
+// The clock and the buttons at the edges of the screen, on a page in the look's
+// own colour.
+export const barStyle = () => (look.dark ? 'light' : 'dark')

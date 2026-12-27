@@ -20,7 +20,7 @@ import { answer } from '../learn/practice'
 import { SKILLS } from '../learn/skills'
 import { finishLesson, keepPlace, placeIn } from '../learn/useLearning'
 import { useJudge } from '../learn/useJudge'
-import { colors, look, round } from '../theme'
+import { barStyle, colors, round } from '../theme'
 
 // Only the boards you solve yourself count.
 function starsFor(boards, results) {
@@ -84,7 +84,7 @@ export default function TalkLesson({ lesson }) {
 
   return (
     <View style={[styles.screen, { paddingBottom: insets.bottom + 14 }]}>
-      <StatusBar style={look.dark ? 'light' : 'dark'} />
+      <StatusBar style={barStyle()} />
       <TopBar title={playing ? `${title}, ${at + 1} of ${boards.length}` : title} items={menu} />
       {at !== null && <Parts boards={boards} at={at} results={results} />}
       {playing && (

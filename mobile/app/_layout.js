@@ -6,7 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import Paper from '../src/components/Paper'
 import { FONT_FILES, fontFor } from '../src/fonts'
 import { GamesProvider, ReviewProvider, UserProvider } from '../src/state'
-import { colors, look } from '../src/theme'
+import { barStyle, colors, look } from '../src/theme'
 
 // Keep the splash screen up until the fonts are ready, so text never jumps.
 SplashScreen.preventAutoHideAsync()
@@ -24,7 +24,7 @@ export default function Layout() {
         <GamesProvider>
         <ReviewProvider>
           {/* Dark buttons for light pages. The package's docs say the opposite of what it does. */}
-          <NavigationBar style={look.dark ? 'light' : 'dark'} />
+          <NavigationBar style={barStyle()} />
           <Stack
             screenOptions={{
               headerStyle: { backgroundColor: colors.bg },
