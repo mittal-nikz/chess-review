@@ -1,5 +1,6 @@
 """Drives the app on an Android emulator: sign in, review a game, step through
-it and try moves, saving screenshots and the screen's text along the way.
+it, try moves, open a lesson and a puzzle, saving screenshots and the screen's
+text along the way.
 
     python3 emulator-test.py app.apk output-folder [--dev]
 
@@ -111,6 +112,18 @@ def tap(node):
     tap_at((x1 + x2) / 2, (y1 + y2) / 2)
 
 
+def hold(node):
+    x1, y1, x2, y2 = bounds(node)
+    x, y = str((x1 + x2) // 2), str((y1 + y2) // 2)
+    adb('shell', 'input', 'swipe', x, y, x, y, '900')
+    time.sleep(1.5)
+
+
+def back():
+    adb('shell', 'input', 'keyevent', '4')
+    time.sleep(1.5)
+
+
 def square(name):
     """The centre of a square such as "e2", whichever way up the board is."""
     board = wait(r'^Chessboard')
@@ -153,9 +166,9 @@ def start():
 def check_live_reload():
     """Edits a button's text on this machine and waits for the app to show it."""
     screen = Path('mobile/app/report.js')
-    screen.write_text(screen.read_text().replace('>Start review<', '>Start review now<'))
+    screen.write_text(screen.read_text(encoding='utf8').replace("'Walk through the game'", "'Walk through this game'"), encoding='utf8')
     began = time.time()
-    wait(r'^Start review now$', timeout=120)
+    wait(r'^Walk through this game$', timeout=120)
     note(f'An edit on the computer showed on the phone after about {time.time() - began:.0f}s')
     shot('05-after-edit')
 
@@ -170,17 +183,19 @@ tap(wait(kind='android.widget.EditText'))
 adb('shell', 'input', 'text', ACCOUNT)
 adb('shell', 'input', 'keyevent', '66')
 
-card = wait(r'^Game against ', timeout=120)
+wait(r'^Review latest game$', timeout=120)
 time.sleep(3)
-shot('02-games')
-note(f'Games list: {screen_text()[:600]}')
+shot('02-home')
+note(f'Home: {screen_text()[:600]}')
 
-tap(wait(r'^Game against '))
+tap(wait(r'^Review latest game$'))
 began = time.time()
-note(f'Engines while analysing: {engines_running()}')
-shot('03-analysing')
-wait(r'^Review again$', timeout=420)
+time.sleep(3)
+note(f'Engines while reviewing: {engines_running()}')
+shot('03-reviewing')
+wait(r'^Walk through the game$', timeout=420)
 note(f'Review finished after about {time.time() - began:.0f}s')
+time.sleep(2)
 shot('04-report')
 note(f'Report: {screen_text()}')
 
@@ -188,49 +203,68 @@ if DEV:
     check_live_reload()
     finish(0)
 
-tap(wait(r'^Start review$'))
+tap(wait(r'^Walk through the game$'))
 wait(r'^Next move$')
 shot('05-board-start')
 for _ in range(7):
     tap(wait(r'^Next move$'))
 shot('06-board-move-7')
 note(f'After seven moves: {screen_text()[:300]}')
-tap(wait(r'^Flip board$'))
-shot('07-flipped')
-tap(wait(r'^Flip board$'))
+for name in ('07-flipped', '07-flipped-back'):
+    tap(wait(r'^More$'))
+    tap(wait(r'^Flip the board$'))
+    shot(name)
 
-# Try a move by dragging, then one by tapping.
-tap(wait(r'^First move$'))
+# Try a move by dragging, then one by tapping. Holding the button goes back to
+# the start.
+hold(wait(r'^Previous move$'))
 (ax, ay), (bx, by) = square('e2'), square('e4')
 adb('shell', 'input', 'swipe', *(str(round(v)) for v in (ax, ay, bx, by)), '600')
 time.sleep(3)
 shot('08-dragged')
-note(f'Drag e2-e4: {"worked" if find(r"Trying your own moves") is not None else "FAILED"}')
+note(f'Drag e2-e4: {"worked" if find(r"^Your own line$") is not None else "FAILED"}')
 tap(wait(r'^Back to the game$'))
 tap_at(*square('d2'))
 shot('09-selected')
 tap_at(*square('d4'))
 time.sleep(3)
 shot('10-tapped')
-note(f'Tap d2-d4: {"worked" if find(r"Trying your own moves") is not None else "FAILED"}')
+note(f'Tap d2-d4: {"worked" if find(r"^Your own line$") is not None else "FAILED"}')
 tap(wait(r'^Back to the game$'))
-tap(wait(r'^Last move$'))
+hold(wait(r'^Next move$'))
+wait(r'^Back to the report$')
 shot('11-board-end')
+back()
+wait(r'^Walk through the game$')
+back()
 
-adb('shell', 'input', 'keyevent', '4')
-wait(r'^Start review$')
-adb('shell', 'input', 'keyevent', '4')
-wait(r'^Game against ')
+# The lessons and the puzzles.
+tap(wait(r'^Learn(, \d+ to practise)?$'))
+wait(r'^(Start|Continue)$')
 time.sleep(2)
-shot('12-games-with-accuracy')
+shot('12-learn')
+note(f'Learn: {screen_text()[:400]}')
+tap(wait(r'^(Start|Continue)$'))
+wait(r'^Chessboard')
+time.sleep(2)
+shot('13-lesson')
+note(f'Lesson: {screen_text()[:400]}')
+back()
+tap(wait(r'^Practice$'))
+shot('14-practice')
+tap(wait(r'^Puzzles$'))
+wait(r'^Chessboard')
+time.sleep(3)
+shot('15-puzzle')
+note(f'Puzzle: {screen_text()[:300]}')
 
 # Signed in and saved reviews should survive a restart.
 adb('shell', 'am', 'force-stop', PACKAGE)
 start()
-wait(r'^Game against ', timeout=120)
-time.sleep(2)
-shot('13-reopened')
-tap(wait(r'^Game against '))
-wait(r'^Review again$', timeout=20)
+wait(r'^Review latest game$', timeout=120)
+time.sleep(3)
+shot('16-reopened')
+tap(wait(r'^Review latest game$'))
+wait(r'^Walk through the game$', timeout=30)
 note(f'Saved review reopened: {screen_text()[:200]}')
 finish(0 if not any('FAILED' in line for line in report) else 1)
