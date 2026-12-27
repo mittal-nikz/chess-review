@@ -25,6 +25,11 @@ export const RemoveIcon = stroke('M6 6l12 12M18 6L6 18')
 export const SearchIcon = stroke('M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.3 15.3L20 20')
 
 export const CheckIcon = stroke('M5 12.5l4.5 4.5L19 7.5', 2.8)
+export const PasteIcon = stroke('M9 4h6v3.5H9zM9 5.5H6V20h12V5.5h-3', 2.2)
+export const TrashIcon = stroke('M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12')
+const EYE = 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z'
+export const EyeIcon = stroke(`${EYE}M12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z`, 2)
+export const EyeOffIcon = stroke(`${EYE}M4 20L20 4`, 2)
 // A painter's palette.
 export function LookIcon({ size = 24, color = colors.muted }) {
   return (

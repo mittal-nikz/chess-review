@@ -104,6 +104,14 @@ export default function Home({ username }) {
   const waiting = summary(useLearning().cards).ready
   const rating = useMemo(() => ratingSummary(entries, stats), [entries, stats])
 
+  // These don't need your games, or the internet.
+  const more = (
+    <View style={styles.pair}>
+      <Button look="soft" style={styles.grow} label={waiting ? `Learn, ${waiting} to practise` : 'Learn'} onPress={() => router.push('/learn')} />
+      <Button look="soft" style={styles.grow} label="Free board" onPress={() => router.push('/free')} />
+    </View>
+  )
+
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
@@ -147,7 +155,7 @@ export default function Home({ username }) {
             <>
               <View style={styles.actions}>
                 <Button label="Review latest game" onPress={() => openGame(entries[0].game)} />
-                <Button look="soft" label={waiting ? `Learn, ${waiting} to practise` : 'Learn'} onPress={() => router.push('/learn')} />
+                {more}
               </View>
               <Figures entries={entries} average={averageAccuracy(entries, summaries)} />
               <View>
@@ -165,6 +173,7 @@ export default function Home({ username }) {
           )}
 
           {!loading && !error && entries.length === 0 && <Text style={styles.message}>No games to show yet.</Text>}
+          {!loading && entries.length === 0 && more}
         </View>
       </ScrollView>
     </View>
@@ -192,6 +201,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   actions: { gap: 10 },
+  pair: { flexDirection: 'row', gap: 10 },
+  grow: { flexGrow: 1, paddingHorizontal: 12 },
   figures: { flexDirection: 'row', gap: 14 },
   figure: { flex: 1 },
   small: { color: colors.muted, fontSize: 12.5 },

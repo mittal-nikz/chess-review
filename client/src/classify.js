@@ -114,10 +114,11 @@ export function classifyMove({ move, ply, evalBefore, evalAfter, book = ply <= T
 
   const beforePct = winPercentForSide(evalBefore, moverColor)
   const afterPct = winPercentForSide(evalAfter, moverColor)
-  const loss = Math.max(0, beforePct - afterPct)
-
   const playedUci = move.from + move.to + (move.promotion ?? '')
   const isBest = evalBefore.bestMove === playedUci
+  // The engine sometimes thinks less of its own first choice one move later.
+  // There was still nothing better to play, so that's no mistake.
+  const loss = isBest ? 0 : Math.max(0, beforePct - afterPct)
 
   // Sound (engine's choice), still level or better, and not already won.
   const brilliant = () => isBest && afterPct >= 45 && beforePct < 97 && isBrilliantCandidate(move)

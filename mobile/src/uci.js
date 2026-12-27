@@ -8,9 +8,10 @@ const STOP_GRACE_MS = 5000
 
 function parseInfoLine(line) {
   const tokens = line.split(' ')
-  const info = { depth: null, cp: null, mate: null, pv: [] }
+  const info = { depth: null, place: 1, cp: null, mate: null, pv: [] }
   for (let i = 0; i < tokens.length; i++) {
     if (tokens[i] === 'depth') info.depth = Number(tokens[i + 1])
+    if (tokens[i] === 'multipv') info.place = Number(tokens[i + 1])
     if (tokens[i] === 'score') {
       if (tokens[i + 1] === 'cp') info.cp = Number(tokens[i + 2])
       else if (tokens[i + 1] === 'mate') info.mate = Number(tokens[i + 2])
@@ -22,6 +23,9 @@ function parseInfoLine(line) {
   }
   return info
 }
+
+// "upperbound"/"lowerbound" lines are not exact scores.
+const isExact = (line) => line.startsWith('info depth') && line.includes(' pv ') && !line.includes('bound')
 
 // The engine scores for the side to move; flip so positive means White.
 function toWhitePerspective(fen, { cp = null, mate = null }) {
@@ -97,10 +101,8 @@ export class UciEngine {
       this._exchange(
         commands,
         (line) => {
-          // "upperbound"/"lowerbound" lines are not exact scores.
-          if (line.startsWith('info depth') && line.includes(' pv ') && !line.includes('bound')) {
-            info = parseInfoLine(line)
-          } else if (line.startsWith('bestmove')) {
+          if (isExact(line)) info = parseInfoLine(line)
+          else if (line.startsWith('bestmove')) {
             return {
               depth: info?.depth ?? null,
               ...toWhitePerspective(fen, info ?? {}),
@@ -116,6 +118,52 @@ export class UciEngine {
     const result = this.queue.then(run, run)
     this.queue = result.then(noop, noop)
     return result
+  }
+
+  // Set once, before the first search: { Threads: 2 }.
+  setOptions(options) {
+    const run = async () => {
+      await this.ready
+      for (const [name, value] of Object.entries(options)) this.transport.send(`setoption name ${name} value ${value}`)
+    }
+    this.queue = this.queue.then(run, run).then(noop, noop)
+  }
+
+  // Looks for the `count` best moves, and calls `onLines` with them, best first,
+  // each time it has looked one move deeper. It goes on for `movetime` ms or
+  // until stop(). `done` resolves when the engine is free again.
+  study(fen, { count, movetime }, onLines) {
+    let state = 'waiting'
+    const lines = []
+    const run = async () => {
+      await this.ready
+      if (state === 'stopped') return
+      state = 'searching'
+      await this._exchange(
+        [`setoption name MultiPV value ${count}`, `position fen ${fen}`, `go movetime ${movetime}`],
+        (line) => {
+          if (line.startsWith('bestmove')) return true
+          if (state !== 'searching' || !isExact(line)) return undefined
+          const { depth, place, pv, ...score } = parseInfoLine(line)
+          lines[place - 1] = { depth, ...toWhitePerspective(fen, score), bestMove: pv[0], pv }
+          // They come one after another, so the last one completes the set.
+          if (place === count) onLines(lines.slice())
+          return undefined
+        },
+        movetime + STOP_GRACE_MS,
+        () => this.transport.send('stop')
+      )
+      this.transport.send('setoption name MultiPV value 1')
+    }
+    const done = this.queue.then(run, run)
+    this.queue = done.then(noop, noop)
+    return {
+      done,
+      stop: () => {
+        if (state === 'searching') this.transport.send('stop')
+        state = 'stopped'
+      },
+    }
   }
 
   terminate() {

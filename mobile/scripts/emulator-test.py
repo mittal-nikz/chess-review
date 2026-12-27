@@ -1,6 +1,6 @@
 """Drives the app on an Android emulator: sign in, review a game, step through
-it, try moves, open a lesson and a puzzle, saving screenshots and the screen's
-text along the way.
+it, try moves, show the engine's lines, open a lesson and a puzzle, and use the
+free board, saving screenshots and the screen's text along the way.
 
     python3 emulator-test.py app.apk output-folder [--dev]
 
@@ -136,6 +136,22 @@ def square(name):
     return x1 + (col + 0.5) * size, y1 + (row + 0.5) * size
 
 
+# One of the engine's lines above the board, like "Nf3, +0.4".
+LINE = r'^\S+, ([+-]?[\d.]+|[+-]M\d+)$'
+
+
+def lines_shown():
+    return [v for node in nodes() for v in labels(node) if re.search(LINE, v)]
+
+
+def paste(text):
+    tap(wait(r'^More$'))
+    tap(wait(r'^Paste a game$'))
+    tap(wait(kind='android.widget.EditText'))
+    adb('shell', f"input text '{text.replace(' ', '%s')}'")
+    tap(wait(r'^Open it$'))
+
+
 def engines_running():
     return [line.strip() for line in adb('shell', 'ps', '-A', '-o', 'NAME').splitlines() if 'stockfish' in line]
 
@@ -218,6 +234,17 @@ for name in ('07-flipped', '07-flipped-back'):
 # Try a move by dragging, then one by tapping. Holding the button goes back to
 # the start.
 hold(wait(r'^Previous move$'))
+tap(wait(r'^Show the best moves$'))
+wait(LINE)
+time.sleep(3)
+shot('07-lines')
+note(f'Lines in the review: {lines_shown()}')
+tap(wait(r'^Show 5 lines$'))
+time.sleep(4)
+shot('07-five-lines')
+note(f'Five lines: {"worked" if len(lines_shown()) == 5 else "FAILED"}')
+tap(wait(r'^Show 3 lines$'))
+tap(wait(r'^Hide the best moves$'))
 (ax, ay), (bx, by) = square('e2'), square('e4')
 adb('shell', 'input', 'swipe', *(str(round(v)) for v in (ax, ay, bx, by)), '600')
 time.sleep(3)
@@ -268,6 +295,49 @@ tap(wait(r'^Review latest game$'))
 wait(r'^Walk through the game$', timeout=30)
 note(f'Saved review reopened: {screen_text()[:200]}')
 
+# The free board: a move from a line, a mistake, a pasted position, and one put
+# together by hand.
+back()
+tap(wait(r'^Free board$'))
+wait(LINE)
+time.sleep(2)
+shot('19-free')
+tap(wait(LINE))
+time.sleep(3)
+note(f'A move from a line: {"worked" if find(r"^Black to move$|Pawn|Game|Opening|Defence") is not None else "FAILED"}')
+shot('19-free-moved')
+paste('1. e4 e5 2. Nf3 f6')
+wait(r'^Your game is ready$')
+hold(wait(r'^Next move$'))
+wait(r'^f6 is a (mistake|blunder)$|^f6 is inaccurate$', timeout=30)
+time.sleep(2)
+shot('19-free-mistake')
+note(f'Free board: {screen_text()[:500]}')
+tap(wait(r'^Place pieces$'))
+back()
+wait(r'^Play best move$')
+tap(wait(r'^Place pieces$'))
+tap(wait(r'^Empty$'))
+wait(r'^Both sides need a king\.$')
+for piece, spot in (('White king', 'g1'), ('Black king', 'g8'), ('Black pawn', 'f7'), (None, 'g7'), (None, 'h7')):
+    if piece:
+        tap(wait(f'^{piece}$'))
+    tap_at(*square(spot))
+x1, y1, x2, y2 = bounds(wait(r'^White rook$'))
+ax, ay = square('a1')
+# A dragged piece is held a little above the finger.
+adb('shell', 'input', 'swipe', *(str(round(v)) for v in ((x1 + x2) / 2, (y1 + y2) / 2, ax, ay + (x2 - x1) * 0.3)), '700')
+time.sleep(1.5)
+shot('20-place')
+tap(wait(r'^Analyse this$'))
+wait(r'^Ra8#, \+M1$', timeout=30)
+shot('20-placed')
+tap(wait(r'^Play best move$'))
+wait(r'^Ra8# is checkmate$')
+time.sleep(2)
+shot('20-mate')
+note('Placing pieces: worked')
+
 # Every look: the app starts itself again each time.
 back()
 for name in ('Classic', 'Night', 'Fresh'):
@@ -283,6 +353,11 @@ for name in ('Classic', 'Night', 'Fresh'):
     time.sleep(2)
     shot(f'18-{name.lower()}-lesson')
     back()
+    back()
+    tap(wait(r'^Free board$'))
+    wait(LINE)
+    time.sleep(3)
+    shot(f'21-{name.lower()}-free')
     back()
 note('All looks: worked')
 finish(0 if not any('FAILED' in line for line in report) else 1)

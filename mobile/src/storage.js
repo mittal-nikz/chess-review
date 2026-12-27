@@ -31,6 +31,11 @@ export const saveLook = (id) => write('look', id)
 export const loadSound = () => read('sound')
 export const saveSound = (on) => write('sound', on)
 
+// The engine's lines above the board: { count, free, review }, where the last
+// two say if they're shown on the free board and in the review.
+export const loadLineSetting = () => read('lines')
+export const saveLineSetting = (setting) => write('lines', setting)
+
 export async function loadReview(url, length) {
   const saved = await read(review(url))
   return Array.isArray(saved) && saved.length === length ? saved : null

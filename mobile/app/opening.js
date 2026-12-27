@@ -9,6 +9,7 @@ import Board from '../src/components/Board'
 import { Balance, BALANCE_HEIGHT } from '../src/components/BoardParts'
 import Button from '../src/components/Button'
 import { ChevronIcon, FlipIcon, NextIcon, PrevIcon, SoundOffIcon, SoundOnIcon } from '../src/components/Icons'
+import MoveRow, { ROW_HEIGHT } from '../src/components/MoveRow'
 import Press from '../src/components/Press'
 import { Gradient } from '../src/components/Sky'
 import Text from '../src/components/Text'
@@ -18,12 +19,12 @@ import { START } from '../src/learn/lessons/setup'
 import { follow, lessonFor, movesIn, nextMoves, openingOf } from '../src/learn/openings'
 import { useJudge } from '../src/learn/useJudge'
 import { applyMoves, evalToWinPercent } from '../src/shared'
+import { canMove, targetsOf } from '../src/squares'
 import { barStyle, colors } from '../src/theme'
 
 const MARGIN = 16
 const BUTTON = 54
 const WORDS_HEIGHT = 116
-const LINE_HEIGHT = 46
 // About how many letters fit under the name. When only the count would wrap,
 // it gets a line of its own.
 const ONE_LINE = 55
@@ -35,40 +36,6 @@ const FIRST_MS = 480
 const paceFor = (count) => Math.max(330, Math.min(620, 5200 / count))
 
 const numbered = (san, ply) => `${Math.ceil(ply / 2)}${ply % 2 ? '.' : '…'} ${san}`
-
-// All the moves in one row, with the one on the board marked.
-const Line = memo(function Line({ sans, ply, width, onPick }) {
-  const row = useRef(null)
-  const places = useRef([]).current
-  const show = (animated) => {
-    const place = places[Math.max(0, ply - 1)]
-    if (place) row.current?.scrollTo({ x: Math.max(0, place.x + place.width / 2 - width / 2), animated })
-  }
-  useEffect(() => show(true), [ply, sans])
-  return (
-    <ScrollView ref={row} horizontal style={{ width, height: LINE_HEIGHT, flexGrow: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.line}>
-      {sans.map((san, i) => {
-        const on = i + 1 === ply
-        return (
-          <Press
-            key={i}
-            style={[styles.word, on && styles.wordOn]}
-            onPress={() => onPick(i + 1)}
-            onLayout={(e) => {
-              places[i] = e.nativeEvent.layout
-              if (on) show(false)
-            }}
-            accessibilityRole="button"
-          >
-            <Text number style={[styles.wordText, on && styles.wordTextOn, i >= ply && { color: colors.muted }]}>
-              {i % 2 ? san : `${i / 2 + 1}. ${san}`}
-            </Text>
-          </Press>
-        )
-      })}
-    </ScrollView>
-  )
-})
 
 const Next = memo(function Next({ next, ply, onPlay }) {
   return next.map(({ san, name, towards }, i) => (
@@ -148,10 +115,7 @@ export default function OpeningScreen() {
     playSan(made.san)
     return true
   }
-  const movable = (square) => {
-    const chess = applyMoves(fen, [])
-    return chess.get(square)?.color === chess.turn()
-  }
+  const movable = (square) => canMove(fen, square)
   function pressSquare(square) {
     setPlaying(false)
     if (selected && playMove(selected, square)) return
@@ -202,10 +166,7 @@ export default function OpeningScreen() {
   let targets = []
   if (selected) {
     highlights[selected] = colors.highlight
-    targets = applyMoves(fen, [])
-      .moves({ square: selected, verbose: true })
-      .map((m) => ({ square: m.to, capture: Boolean(m.captured) }))
-      .filter((t, i, list) => list.findIndex((other) => other.square === t.square) === i)
+    targets = targetsOf(fen, selected)
   }
 
   const act = useRef({})
@@ -236,7 +197,7 @@ export default function OpeningScreen() {
   }, [title, tail, length])
 
   const width = area ? area.width - MARGIN * 2 : 0
-  const boardSize = area ? Math.min(width, area.height - WORDS_HEIGHT - BALANCE_HEIGHT - LINE_HEIGHT - NEXT_HEIGHT) : 0
+  const boardSize = area ? Math.min(width, area.height - WORDS_HEIGHT - BALANCE_HEIGHT - ROW_HEIGHT - NEXT_HEIGHT) : 0
 
   return (
     <View style={styles.screen}>
@@ -288,7 +249,7 @@ export default function OpeningScreen() {
               onSquarePress={pressSquare}
               onDrop={playMove}
             />
-            <Line sans={sans} ply={ply} width={area.width} onPick={onPick} />
+            <MoveRow sans={sans} ply={ply} width={area.width} onPick={onPick} />
             {next.length > 0 && (
               <Text number style={styles.heading}>
                 {ply % 2 ? 'Black' : 'White'} can play next: {next.length} named move{next.length === 1 ? '' : 's'}
@@ -349,11 +310,6 @@ const styles = StyleSheet.create({
   links: { flexDirection: 'row', gap: 22, marginTop: 'auto', marginBottom: 10 },
   link: { color: colors.accent, fontSize: 15, lineHeight: 21, fontWeight: 600 },
   quiet: { color: colors.muted, fontWeight: 500 },
-  line: { alignItems: 'center', gap: 2, paddingHorizontal: MARGIN, paddingTop: 6 },
-  word: { height: 32, paddingHorizontal: 9, borderRadius: 10, justifyContent: 'center' },
-  wordOn: { backgroundColor: colors.soft },
-  wordText: { fontSize: 15, fontWeight: 500 },
-  wordTextOn: { fontWeight: 600 },
   heading: { alignSelf: 'stretch', paddingHorizontal: 24, paddingTop: 4, paddingBottom: 2, color: colors.muted, fontSize: 14, lineHeight: 20 },
   list: { flex: 1, alignSelf: 'stretch' },
   listInside: { paddingHorizontal: 24, paddingBottom: 8 },

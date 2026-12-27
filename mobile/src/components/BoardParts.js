@@ -12,7 +12,7 @@ import { CLASSIFICATION_INFO } from '../shared'
 import { formatScore } from '../format'
 import { colors } from '../theme'
 
-const VERDICTS = {
+export const VERDICTS = {
   brilliant: 'is brilliant',
   best: 'is the best move',
   excellent: 'is excellent',
@@ -65,7 +65,34 @@ function describe({ exploring, move, moments, category, ending, text, betterMove
   }
 }
 
-export const Verdict = memo(function Verdict({ onShowBetter, onTryAgain, ply, ...position }) {
+export const REMARK_HEIGHT = 92
+
+// The coach's words in a small space, for under the board.
+export const Remark = memo(function Remark({ title, body, mood, beat, link, onLink }) {
+  return (
+    <View style={styles.remark}>
+      <Coach size={46} mood={mood} beat={beat} />
+      <View style={styles.fill}>
+        <View style={styles.remarkTop}>
+          <Text style={styles.remarkTitle} numberOfLines={1}>
+            {title}
+          </Text>
+          {link && (
+            <Press onPress={onLink} hitSlop={12} accessibilityRole="button">
+              <Text style={styles.remarkLink}>{link}</Text>
+            </Press>
+          )}
+        </View>
+        <Text style={styles.remarkBody} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.85}>
+          {body}
+        </Text>
+      </View>
+    </View>
+  )
+})
+
+// `small` puts it under the board, when the engine's lines take the place above.
+export const Verdict = memo(function Verdict({ small, onShowBetter, onTryAgain, ply, ...position }) {
   const { title, body, link, act, other, mood } = describe(position)
   const beat = `${ply} ${title}`
   const shown = useRef(new Animated.Value(1)).current
@@ -79,6 +106,10 @@ export const Verdict = memo(function Verdict({ onShowBetter, onTryAgain, ply, ..
     Animated.timing(shown, { toValue: 1, duration: 190, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start()
   }, [beat])
   const onLink = () => (act === 'try' ? onTryAgain(ply) : onShowBetter(act === 'show'))
+  if (small) {
+    const short = other ?? (act === 'show' && link ? 'Show me' : link)
+    return <Remark title={title} body={body} mood={mood} beat={beat} link={short} onLink={other ? () => onShowBetter(true) : onLink} />
+  }
   return (
     <View style={styles.verdict}>
       {/* Never fully hidden, so stepping through quickly doesn't flicker. */}
@@ -117,16 +148,17 @@ export const Verdict = memo(function Verdict({ onShowBetter, onTryAgain, ply, ..
 
 export const BALANCE_HEIGHT = 24
 
-// A thin bar for who's better: the filled part is your share.
-export const Balance = memo(function Balance({ evaluation, chance, width }) {
-  const track = Math.max(0, width - 58)
+// A thin bar for who's better: the filled part is your share. `bare` leaves the
+// score out, for when it's written somewhere else.
+export const Balance = memo(function Balance({ evaluation, chance, width, bare }) {
+  const track = Math.max(0, bare ? width : width - 58)
   const share = useRef(new Animated.Value(chance)).current
   useEffect(() => {
     Animated.timing(share, { toValue: chance, duration: 450, easing: Easing.bezier(0.3, 0, 0.15, 1), useNativeDriver: true }).start()
   }, [chance])
   return (
     <View style={[styles.balance, { width }]}>
-      <View style={[styles.track, { width: track }]}>
+      <View style={[styles.track, bare && styles.middle, { width: track }]}>
         <Animated.View
           style={[
             styles.share,
@@ -134,9 +166,11 @@ export const Balance = memo(function Balance({ evaluation, chance, width }) {
           ]}
         />
       </View>
-      <Text number style={styles.score}>
-        {formatScore(evaluation)}
-      </Text>
+      {!bare && (
+        <Text number style={styles.score}>
+          {formatScore(evaluation)}
+        </Text>
+      )}
     </View>
   )
 })
@@ -261,6 +295,12 @@ export const Notation = memo(function Notation({ moves, ply, category, onSelectP
 
 const styles = StyleSheet.create({
   verdict: { flex: 1, alignSelf: 'stretch', maxHeight: 176, flexDirection: 'row', gap: 12, paddingHorizontal: 24, paddingTop: 4 },
+  fill: { flex: 1 },
+  remark: { height: REMARK_HEIGHT, alignSelf: 'stretch', flexDirection: 'row', gap: 12, paddingHorizontal: 18, paddingTop: 12 },
+  remarkTop: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
+  remarkTitle: { flex: 1, fontSize: 17, lineHeight: 22, fontWeight: 500, letterSpacing: -0.2 },
+  remarkLink: { color: colors.accent, fontSize: 14.5, lineHeight: 22, fontWeight: 600 },
+  remarkBody: { color: colors.muted, fontSize: 14.5, lineHeight: 19 },
   words: { flex: 1, gap: 6 },
   title: { fontSize: 27, lineHeight: 34, fontWeight: 400, letterSpacing: -0.7 },
   body: { color: colors.muted, fontSize: 15, lineHeight: 21 },
@@ -270,6 +310,7 @@ const styles = StyleSheet.create({
   linkText: { color: colors.accent, fontSize: 15.5, fontWeight: 600 },
   balance: { height: BALANCE_HEIGHT, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   track: { height: 7, marginTop: 5, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.graph },
+  middle: { alignSelf: 'center', marginTop: 0 },
   share: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 4, backgroundColor: colors.accent },
   score: { width: 50, textAlign: 'right', color: colors.muted, fontSize: 13.5, fontWeight: 500 },
   thumb: {

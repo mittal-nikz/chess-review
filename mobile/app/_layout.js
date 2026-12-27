@@ -46,6 +46,7 @@ export default function Layout() {
             <Stack.Screen name="opening" options={{ headerShown: false }} />
             <Stack.Screen name="puzzles" options={{ headerShown: false }} />
             <Stack.Screen name="practice" options={{ headerShown: false }} />
+            <Stack.Screen name="free" options={{ headerShown: false }} />
             <Stack.Screen name="board" options={{ headerShown: false, animation: 'fade' }} />
           </Stack>
           {look.paper && <Paper />}

@@ -3,6 +3,7 @@
 // so it works offline.
 import { Chess } from 'chess.js'
 import { gainOn, ideasOf, other, play } from './motifs'
+import { capitalize } from '../format'
 import { sanForUci } from '../shared'
 
 const NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
@@ -26,6 +27,18 @@ const LESSON_OF = {
   backrank: 'backrank',
 }
 
+// What to call the one who moved, and the other. `mine` is whether the move was
+// yours. It's null on the free board, where nobody is "you".
+function voice(mine, color) {
+  if (mine === null) {
+    const [me, them] = color === 'w' ? ['White', 'Black'] : ['Black', 'White']
+    return { you: me, your: `${me}’s`, them, theirs: `${them}’s` }
+  }
+  return mine
+    ? { you: 'you', your: 'your', them: 'them', theirs: 'theirs' }
+    : { you: 'they', your: 'their', them: 'you', theirs: 'yours' }
+}
+
 const list = (words) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0])
 const at = (chess, square) => NAMES[chess.get(square)?.type]
 const both = (chess, squares) => {
@@ -40,6 +53,7 @@ export function whyGood(fen, uci, mine = true) {
   if (!made) return null
   const { chess, move } = made
   const [idea] = ideasOf(fen, uci)
+  const { your, theirs } = voice(mine, move.color)
   const say = (text) => ({ text: `${move.san} ${text}`, idea: idea?.id ?? null })
   switch (idea?.id) {
     case 'mate':
@@ -53,8 +67,8 @@ export function whyGood(fen, uci, mine = true) {
       return say(`attacks the ${at(chess, idea.squares[0])}, with the ${at(chess, idea.squares[1])} behind it.`)
     case 'discovered':
       return say(
-        `opens the way for ${mine ? 'your' : 'their'} ${at(chess, idea.squares[0])} to attack ${
-          at(chess, idea.squares[0]) === at(chess, idea.squares[1]) ? (mine ? 'theirs' : 'yours') : `the ${at(chess, idea.squares[1])}`
+        `opens the way for ${your} ${at(chess, idea.squares[0])} to attack ${
+          at(chess, idea.squares[0]) === at(chess, idea.squares[1]) ? theirs : `the ${at(chess, idea.squares[1])}`
         }.`
       )
     case 'guard':
@@ -62,7 +76,7 @@ export function whyGood(fen, uci, mine = true) {
     case 'free':
       return say(`wins the ${NAMES[move.captured]}.`)
     default:
-      return say(quietly(fen, chess, move, mine ? 'your' : 'their'))
+      return say(quietly(fen, chess, move, your))
   }
 }
 
@@ -105,7 +119,8 @@ export function whyBad({ fen, uci, reply, before, after, mine = true }) {
   if (!made) return null
   const { chess, move } = made
   const me = move.color
-  const [your, Your] = mine ? ['your', 'Your'] : ['their', 'Their']
+  const { your } = voice(mine, me)
+  const Your = capitalize(your)
   const fenAfter = chess.fen()
   const answer = reply && reply !== '(none)' ? play(fenAfter, reply) : null
   const san = answer?.move.san
@@ -166,7 +181,8 @@ const BIG = new Set(['mate', 'backrank', 'fork', 'skewer', 'free'])
 export function explainMistake({ fen, uci, reply, better, before, after, mine = true }) {
   const good = better ? whyGood(fen, better, mine) : null
   let bad = whyBad({ fen, uci, reply, before, after, mine })
-  const You = mine ? 'You' : 'They'
+  const { you, them } = voice(mine, fen.split(' ')[1])
+  const You = capitalize(you)
   // Losing a pawn matters less than the big chance that was missed.
   if (SMALL.has(bad?.id) && BIG.has(good?.idea)) bad = null
   const missedMate = matesFor(before, fen.split(' ')[1]) && !matesFor(after, fen.split(' ')[1])
@@ -180,7 +196,7 @@ export function explainMistake({ fen, uci, reply, better, before, after, mine = 
           ? `${You} missed a good chance here.`
           : / wins the /.test(good?.text)
             ? `${You} missed a chance to win something.`
-            : `It gives ${mine ? 'them' : 'you'} an easier game.`),
+            : `It gives ${them} an easier game.`),
     good: good?.text ?? null,
     better: better ? sanForUci(fen, better) : null,
     habit: bad?.habit ?? HABITS.look,

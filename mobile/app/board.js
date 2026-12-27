@@ -6,28 +6,27 @@ import { StatusBar } from 'expo-status-bar'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Board, { LANDS_AT } from '../src/components/Board'
 import {
-  BALANCE_HEIGHT,
-  Balance,
   IMPERFECT,
   NOTATION_HEIGHT,
   Notation,
+  REMARK_HEIGHT,
   SLIDER_HEIGHT,
   Slider,
   Verdict,
 } from '../src/components/BoardParts'
 import Button from '../src/components/Button'
-import { FlipIcon, NextIcon, PrevIcon, SoundOffIcon, SoundOnIcon } from '../src/components/Icons'
+import { EyeIcon, EyeOffIcon, FlipIcon, NextIcon, PrevIcon, SoundOffIcon, SoundOnIcon } from '../src/components/Icons'
+import { Lines, LINES_BAR, LinesBar, linesHeight } from '../src/components/Lines'
 import { Gradient } from '../src/components/Sky'
 import TopBar from '../src/components/TopBar'
 import { moveFeedback, slideFeedback, useSoundSetting } from '../src/feedback'
-import { commentOn } from '../src/learn/comment'
+import { commentOn, joined } from '../src/learn/comment'
 import { openingOf } from '../src/learn/openings'
 import { introduce, openingStory } from '../src/learn/openingStory'
 import { useJudge } from '../src/learn/useJudge'
 import {
   applyMoves,
   chancesFor,
-  CLASSIFICATION_INFO,
   classifyMove,
   evalToWinPercent,
   fenAtPly,
@@ -35,14 +34,18 @@ import {
   sideFor,
 } from '../src/shared'
 import { useReview, useUser } from '../src/state'
+import { canMove, targetsOf, tintOf } from '../src/squares'
 import { barStyle, colors } from '../src/theme'
+import { useLines, useLineSetting } from '../src/useLines'
 
 const MARGIN = 16
 const BUTTON = 54
 const GAP = 14
-// Room kept for the words above the board, and for the graph below it.
-const WORDS_HEIGHT = 150
-const BELOW_HEIGHT = GAP + SLIDER_HEIGHT + NOTATION_HEIGHT
+// Room kept for the words above the board, and for the graph below it. When the
+// engine's lines are shown, they take the place of the words, and the words the
+// place of the graph.
+const WORDS_HEIGHT = 140
+const GRAPH_HEIGHT = GAP + SLIDER_HEIGHT
 // The moves worth stopping at.
 const MOMENTS = new Set(['brilliant', 'mistake', 'miss', 'blunder'])
 // Your own slips of this size are for you to solve before the answer is shown.
@@ -50,13 +53,9 @@ const TO_SOLVE = new Set(['mistake', 'miss', 'blunder'])
 // When jumping to a move, how long the position before it is shown first.
 const LEAD_MS = 420
 
-// Two sentences in one comment, as long as both fit above the board.
-const joined = (text, more, room) => (more && (!text || text.length + more.length < room) ? [text, more].filter(Boolean).join(' ') : text)
+// How long a comment with two sentences may be, to fit above the board.
 const ROOM = 165
 const ROOM_WITH_LINK = 125
-
-const withAlpha = (hex, alpha) =>
-  `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')}, ${alpha})`
 
 export default function BoardScreen() {
   const { game } = useReview()
@@ -126,6 +125,9 @@ function Review() {
     return chess.isCheckmate() ? chess.turn() : null
   }, [displayFen])
   const lineEvals = useLineEvals(line)
+  const setting = useLineSetting('review')
+  const { shown: linesShown, count } = setting
+  const { lines, settled, over } = useLines(displayFen, count, linesShown && !leading && !sliding)
 
   function resetExplore() {
     setExplorePath([])
@@ -162,7 +164,7 @@ function Review() {
   const stepBack = () => (exploring ? backTo(line.length - 1) : goToPly(ply - 1))
   const stepOn = () => {
     if (!exploring) goToPly(ply + 1)
-    else if (best && best !== '(none)') playMove(best.slice(0, 2), best.slice(2, 4), best[4])
+    else if (pointed && pointed !== '(none)') playUci(pointed)
   }
 
   function slideTo(target) {
@@ -205,11 +207,9 @@ function Review() {
     return true
   }
 
-  const movable = (square) => {
-    if (leading) return false
-    const chess = applyMoves(displayFen, [])
-    return chess.get(square)?.color === chess.turn()
-  }
+  const playUci = (uci) => playMove(uci.slice(0, 2), uci.slice(2, 4), uci[4])
+
+  const movable = (square) => !leading && canMove(displayFen, square)
 
   function pressSquare(square) {
     if (leading) return
@@ -229,8 +229,11 @@ function Review() {
   )
   const lastClass = exploring ? triedClass : ply > 0 ? classifications[ply - 1] : null
   // While a new position is being searched, the bar holds but the arrow goes.
-  const evaluation = exploring ? triedAfter : evals[showingBetter || leading ? ply - 1 : ply]
-  const best = leading ? null : evaluation?.bestMove
+  const first = linesShown ? (over ?? lines[0]) : null
+  const evaluation = first ?? (exploring ? triedAfter : evals[showingBetter || leading ? ply - 1 : ply])
+  // With the lines on, the arrow shows the first of them.
+  const lead = linesShown && !showingBetter && !leading ? (settled ? lines[0]?.bestMove : null) : undefined
+  const best = leading ? null : (exploring ? triedAfter : evals[showingBetter ? ply - 1 : ply])?.bestMove
   // After a slip, point at the move that was better rather than the reply to it.
   const instead =
     !exploring && !leading && !showingBetter && IMPERFECT.has(lastClass?.category) ? evals[ply - 1]?.bestMove : null
@@ -240,26 +243,20 @@ function Review() {
     mySide && !exploring && lastMainMove && isMine(lastMainMove) && TO_SOLVE.has(lastClass?.category) && evals[ply - 1]?.bestMove
   )
   const unsolved = slip && !showingBetter && !leading
-  const pointed = unsolved ? null : (instead ?? best)
+  const pointed = lead !== undefined ? lead : unsolved ? null : (instead ?? best)
   const betterMove =
     ply > 0 && evals[ply - 1] ? sanForUci(moves[ply - 1].before, evals[ply - 1].bestMove) : null
 
   const highlights = {}
   if (lastMove) {
-    const color = lastClass
-      ? withAlpha(CLASSIFICATION_INFO[lastClass.category].color, 0.55)
-      : colors.highlight
+    const color = lastClass ? tintOf(lastClass.category) : colors.highlight
     highlights[lastMove.from] = color
     highlights[lastMove.to] = color
   }
   let targets = []
   if (selected) {
     highlights[selected] = colors.highlight
-    targets = applyMoves(displayFen, [])
-      .moves({ square: selected, verbose: true })
-      .map((m) => ({ square: m.to, capture: Boolean(m.captured) }))
-      // Promotions list each target four times.
-      .filter((t, i, all) => all.findIndex((other) => other.square === t.square) === i)
+    targets = targetsOf(displayFen, selected)
   }
 
   const moments = useMemo(
@@ -326,7 +323,9 @@ function Review() {
     chance.current = pov === 'white' ? white : 100 - white
   }
   const width = area ? area.width - MARGIN * 2 : 0
-  const boardSize = area ? Math.min(width, area.height - WORDS_HEIGHT - BALANCE_HEIGHT - BELOW_HEIGHT) : 0
+  const above = LINES_BAR + (linesShown ? linesHeight(count) : WORDS_HEIGHT)
+  const below = NOTATION_HEIGHT + (linesShown ? REMARK_HEIGHT : GRAPH_HEIGHT)
+  const boardSize = area ? Math.min(width, area.height - above - below) : 0
 
   const atEnd = ply === total && !exploring
   const shownMoves = useMemo(() => (exploring ? [...moves.slice(0, ply), ...line] : moves), [moves, line, ply])
@@ -337,6 +336,8 @@ function Review() {
     goToPly: (target) => (exploring && target > ply ? backTo(target - ply) : goToPly(target)),
     slideTo,
     resetExplore,
+    playUci,
+    setting,
     showBetter: (show) => {
       setSelected(null)
       setShowBetter(show)
@@ -345,13 +346,34 @@ function Review() {
   const onSelectPly = useCallback((target) => act.current.goToPly(target), [])
   const onScrub = useCallback((target) => act.current.slideTo(target), [])
   const onShowBetter = useCallback((show) => act.current.showBetter(show), [])
+  const onPlay = useCallback((uci) => act.current.playUci(uci), [])
+  const onToggle = useCallback(() => act.current.setting.toggle(), [])
+  const onCount = useCallback((choice) => act.current.setting.choose(choice), [])
   const onTryAgain = useCallback((at) => router.push({ pathname: '/practice', params: { ply: String(at) } }), [])
   const menu = useMemo(
     () => [
+      { label: linesShown ? 'Hide the best moves' : 'Show the best moves', icon: linesShown ? EyeOffIcon : EyeIcon, onPress: onToggle },
       { label: 'Flip the board', icon: FlipIcon, onPress: () => setFlipped((f) => !f) },
       { label: soundOn ? 'Turn sound off' : 'Turn sound on', icon: soundOn ? SoundOnIcon : SoundOffIcon, onPress: toggleSound },
     ],
-    [soundOn]
+    [soundOn, linesShown]
+  )
+  const verdict = (
+    <Verdict
+      small={linesShown}
+      exploring={exploring}
+      move={exploring ? tried : lastMainMove}
+      ply={ply + line.length}
+      moments={moments.length}
+      category={lastClass?.category}
+      text={commentary}
+      ending={ending}
+      toSolve={slip}
+      onTryAgain={onTryAgain}
+      betterMove={betterMove}
+      showingBetter={showingBetter}
+      onShowBetter={onShowBetter}
+    />
   )
 
   return (
@@ -364,21 +386,11 @@ function Review() {
       <View style={styles.area} onLayout={(e) => setArea(e.nativeEvent.layout)}>
         {boardSize > 0 && (
           <>
-            <Verdict
-              exploring={exploring}
-              move={exploring ? tried : lastMainMove}
-              ply={ply + line.length}
-              moments={moments.length}
-              category={lastClass?.category}
-              text={commentary}
-              ending={ending}
-              toSolve={slip}
-              onTryAgain={onTryAgain}
-              betterMove={betterMove}
-              showingBetter={showingBetter}
-              onShowBetter={onShowBetter}
-            />
-            <Balance evaluation={evaluation} chance={chance.current} width={boardSize} />
+            {!linesShown && verdict}
+            <View style={linesShown && styles.lines}>
+              <LinesBar evaluation={evaluation} chance={chance.current} width={width} shown={linesShown} count={count} onToggle={onToggle} onCount={onCount} />
+              {linesShown && <Lines fen={displayFen} lines={lines} over={over} count={count} width={width} onPlay={onPlay} />}
+            </View>
             <Board
               fen={displayFen}
               width={boardSize}
@@ -396,8 +408,9 @@ function Review() {
               onSquarePress={pressSquare}
               onDrop={playMove}
             />
-            <View style={styles.below}>
-              <Slider values={values} ply={ply} classifications={classifications} width={width} onScrub={onScrub} />
+            {linesShown && verdict}
+            <View style={[{ width }, !linesShown && styles.below]}>
+              {!linesShown && <Slider values={values} ply={ply} classifications={classifications} width={width} onScrub={onScrub} />}
               <Notation moves={shownMoves} ply={ply + line.length} category={lastClass?.category} onSelectPly={onSelectPly} />
             </View>
           </>
@@ -437,6 +450,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   mist: { position: 'absolute', left: 0, right: 0, top: 0, height: 340 },
   area: { flex: 1, alignItems: 'center', justifyContent: 'space-between' },
+  // The board stays where it is when they come and go.
+  lines: { flex: 1, justifyContent: 'flex-end' },
   below: { marginTop: GAP },
   controls: { flexDirection: 'row', gap: 12, paddingHorizontal: MARGIN, paddingTop: 8 },
   next: { flex: 1 },

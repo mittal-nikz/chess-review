@@ -35,14 +35,15 @@ function Menu({ items, onClose, top }) {
   )
 }
 
-export default memo(function TopBar({ title, light, items }) {
+// `onBack` is for pages that have a step of their own to go back to.
+export default memo(function TopBar({ title, light, items, onBack }) {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const [open, setOpen] = useState(false)
   const ink = light ? colors.onSky : colors.ink
   return (
     <View style={[styles.bar, { marginTop: insets.top }]}>
-      <Press style={styles.icon} onPress={() => router.back()} hitSlop={6} accessibilityLabel="Back">
+      <Press style={styles.icon} onPress={() => (onBack ? onBack() : router.back())} hitSlop={6} accessibilityLabel="Back">
         <PrevIcon size={24} color={ink} />
       </Press>
       <Text number style={[styles.title, light && { color: ink }]}>

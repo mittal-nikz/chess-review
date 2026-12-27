@@ -380,6 +380,7 @@ export default function Board({
   canDrag,
   onSquarePress,
   onDrop,
+  onDropOutside,
 }) {
   const size = width / 8
   const squares = useMemo(() => placement(fen), [fen])
@@ -404,7 +405,7 @@ export default function Board({
     if (col < 0 || col > 7 || row < 0 || row > 7) return null
     return `${FILES[flipped ? 7 - col : col]}${flipped ? row + 1 : 8 - row}`
   }
-  latest.current = { squareAt, pieces, size, canDrag, onSquarePress, onDrop }
+  latest.current = { squareAt, pieces, size, canDrag, onSquarePress, onDrop, onDropOutside }
 
   const register = useRef((key, values) => {
     sprites.current.set(key, values)
@@ -486,6 +487,7 @@ export default function Board({
         const target = at(d.x + gesture.dx, d.y + gesture.dy - s * 0.3)
         // If the move isn't allowed, the piece settles back where it was.
         if (target) latest.current.onDrop?.(d.square, target)
+        else latest.current.onDropOutside?.(d.square)
       },
       // The system can take the touch away mid-drag, for a call say.
       onPanResponderTerminate: () => {
