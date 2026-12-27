@@ -1,0 +1,222 @@
+export default {
+  id: 'stalemate',
+  version: 2,
+  title: 'Stalemate',
+  about: 'Don’t let a win slip away',
+  icon: 'k',
+  miss: 'There’s something better. Look at my king: can he still move, and is he in check?',
+  remember: [
+    'No move and no check is stalemate: a draw, even if you have ten pieces more.',
+    'Winning? Before every move, ask what my king can do next.',
+    'Losing? If your king is stuck, try to give your last pieces away.',
+  ],
+  boards: [
+    {
+      part: 'see',
+      fen: 'k7/8/8/1Q6/8/8/5PPP/3R2K1 w - - 0 1',
+      turns: [
+        {
+          ask: 'You’re winning easily. But let’s be careless for once: go one step up with your queen.',
+          draw: 'gold a8, green b5b6',
+          move: 'Qb6',
+          any: true,
+          say: 'My king has no square left, and he isn’t in check. That’s called stalemate. The game is over, and nobody wins. It’s a draw!',
+          sayDraw: 'red a7, red b7, red b8',
+        },
+      ],
+    },
+    {
+      part: 'see',
+      fen: 'k7/8/8/1Q6/8/8/5PPP/3R2K1 w - - 0 1',
+      turns: [
+        {
+          ask: 'All that work for nothing! So do it again, and do it better. Attack my king with your rook.',
+          draw: 'gold a8, green d1a1',
+          move: 'Ra1#',
+          say: 'Now I can’t move either, but this time my king is in check. That’s checkmate, and you win. The check makes the difference!',
+          sayDraw: 'red a1a8',
+        },
+      ],
+    },
+    {
+      part: 'see',
+      me: 'w',
+      fen: 'k7/P7/1K6/8/8/7p/7P/8 b - - 0 1',
+      open: 'It’s my move here. My king is locked in, and my pawn is stuck behind yours. No move and no check, so this is stalemate too.',
+      openDraw: 'red a7, red b7, red b8, gold h3',
+    },
+    {
+      part: 'see',
+      me: 'w',
+      fen: 'k7/8/1Q6/8/7p/8/5PPP/3R2K1 b - - 0 1',
+      open: 'Is this one stalemate? No! My king can’t move, but my pawn still can. All my pieces count. So I have to push it.',
+      openDraw: 'gold h4',
+      turns: [
+        { move: 'h3', say: 'That was my last pawn move. Don’t take it now, or I’m really stuck!', sayDraw: 'gold h3, green d1a1' },
+        {
+          ask: 'Finish the game.',
+          move: 'Ra1#',
+          say: 'Checkmate, just in time. When I run out of moves, your next move has to be a check.',
+          also: { 'Rd8#': 'Checkmate, just in time. When I run out of moves, your next move has to be a check.' },
+          wrong: { gxh3: ['You took the only piece that could still move. My king isn’t in check, so it’s stalemate.'] },
+        },
+      ],
+    },
+    {
+      part: 'help',
+      fen: '7k/5Q2/8/p4K2/1P6/8/8/8 w - - 0 1',
+      turns: [
+        {
+          ask: 'Your queen locks my king in, and your pawn can take my last pawn. Is that a good idea?',
+          draw: 'gold a5, gold h8',
+          hint: 'My pawn is the only thing I can still move, so leave it alone. Which of your pieces isn’t helping yet?',
+          hintDraw: 'gold f5',
+          move: 'Kg6',
+          say: 'Very good. I can still push my pawn, so it’s no stalemate. And your king is ready to help your queen.',
+          also: { Kf6: 'Very good. I can still move my pawn, so it’s no stalemate. And next, your queen gives checkmate on g7.' },
+          wrong: { bxa5: ['My last pawn is gone, and my king can’t move. But he isn’t in check. Stalemate!'] },
+        },
+        { move: 'axb4', say: 'I take your pawn. I’m happy with every move I still have! And now?' },
+        {
+          hint: 'Your king guards your queen now, so she can go right next to mine.',
+          hintDraw: 'gold g6, gold h8',
+          move: 'Qg7#',
+          say: 'Checkmate. You gave me a pawn, and you got the whole game.',
+        },
+      ],
+    },
+    {
+      part: 'help',
+      fen: '8/k1P5/2K5/p7/P7/8/8/8 w - - 0 1',
+      turns: [
+        {
+          ask: 'One more step, and your pawn becomes a queen. But first look at my king, and imagine her on c8.',
+          draw: 'gold c8',
+          hint: 'She would take away my last squares. Can your king step to the side, and still guard your pawn?',
+          hintDraw: 'red a8, red b8, red b7, red a6, red b6',
+          move: 'Kd7',
+          say: 'Your pawn can wait. Now my king has some air, and I still can’t stop you.',
+          also: { Kd6: 'Good, now my king has some air. And if he comes closer, your king guards your pawn from d7.' },
+          wrong: {
+            'c8=Q': ['A new queen! But my king has no square left, my pawn is stuck too, and it’s no check. Stalemate, what a pity!'],
+            Kd5: ['Too far away. Now my king comes closer, and you can’t save your pawn any more.', 'Kb7'],
+            Kc5: ['Too far away. Now my king comes closer, and you can’t save your pawn any more.', 'Kb7'],
+            Kb5: ['Too far away. Now my king comes closer, and you can’t save your pawn any more.', 'Kb7'],
+          },
+        },
+        { move: 'Kb7', say: 'I come as close as I can. And now?' },
+        {
+          hint: 'Your king guards the last square. Will my king be able to move afterwards?',
+          hintDraw: 'gold c7, gold c8',
+          move: 'c8=Q+',
+          say: 'The same queen, one move later. Before you make a queen, always look if my king can still move.',
+        },
+      ],
+    },
+    {
+      part: 'help',
+      fen: '7k/5K2/7P/6P1/8/8/8/8 w - - 0 1',
+      turns: [
+        {
+          ask: 'Two pawns more, and my king has only one square left, on h7. What do you play?',
+          draw: 'gold h7',
+          hint: 'One of your moves would take h7 away from me too. Don’t play that one!',
+          hintDraw: 'gold h7, gold g5',
+          move: 'Kg6',
+          say: 'Good. Now I can go to g8, and your pawns come closer step by step.',
+          safe: 'Good, my king can still move. You’ll win this a little later.',
+          wrong: {
+            g6: ['It looks so natural! But your pawn guards h7 now, and I can’t move any more. Stalemate!'],
+          },
+        },
+      ],
+    },
+    {
+      part: 'help',
+      me: 'w',
+      fen: 'k7/2Q5/8/8/8/3r3P/5PK1/8 b - - 0 1',
+      turns: [
+        { move: 'Rg3+', say: 'I’m lost, so I try a last trick. I give you my rook, with check! You can take it in three ways. How do you do it?' },
+        {
+          hint: 'If I have no rook, my king has to be able to move. Which of your pieces is locking him in?',
+          hintDraw: 'gold a8, gold c7',
+          move: 'Qxg3',
+          say: 'The right one! Your queen left her place, so my king can move again. No stalemate, and I have nothing left.',
+          also: { Kf1: 'Good, you didn’t fall for it. You could also take with your queen, because then my king can move again.' },
+          wrong: {
+            Kxg3: ['That’s what I wanted! Your queen locks my king in, and I have nothing else to move. Stalemate!'],
+            fxg3: ['That’s what I wanted! Your queen locks my king in, and I have nothing else to move. Stalemate!'],
+            Kh2: ['My rook follows your king, and it really wants to be taken. You won’t get rid of it any more.', 'Rg2+'],
+            Kh1: ['My rook follows your king, and it really wants to be taken. You won’t get rid of it any more.', 'Rg1+'],
+          },
+        },
+      ],
+    },
+    {
+      part: 'own',
+      fen: '6k1/5pp1/8/4Q3/8/7p/5q1P/7K w - - 0 1',
+      turns: [
+        {
+          ask: 'Now you’re the one in trouble. My queen is about to give checkmate next to your king. How can you still save the game?',
+          hint: 'Your king is stuck, and so is your pawn. Only your queen can move. What if you didn’t have her any more?',
+          hintDraw: 'gold h1, gold e5',
+          move: 'Qxg7+',
+          say: 'You give me your queen, with check. My king has no other move, so he has to take her.',
+          also: {
+            'Qb8+': 'That works too! My king has to go to h7, and then you can give your queen away on h8. If I take her, it’s stalemate.',
+            'Qe8+': 'That works too! My king has to go to h7, and then you can give your queen away on h8. If I take her, it’s stalemate.',
+          },
+          miss: 'That doesn’t stop me. Your king can’t move, so think of stalemate. What do you have to lose?',
+        },
+        { move: 'Kxg7', say: 'And now you can’t move, and you’re not in check. Stalemate! I was winning, and all I got is a draw.' },
+      ],
+    },
+    {
+      part: 'own',
+      me: 'b',
+      fen: '7k/1R5p/7P/8/8/1B1r4/5PPK/8 b - - 0 1',
+      turns: [
+        {
+          ask: 'You’re Black, and you’re far behind. Your rook attacks my bishop. Is that the way to save yourself?',
+          hint: 'Can your king move? Can your pawn? Then only your rook is keeping you from stalemate.',
+          hintDraw: 'gold h8, gold h7, gold d3',
+          move: 'Rh3+',
+          say: 'Check! If I take your rook, it’s stalemate. I see your trick, so I won’t do you that favour.',
+          wrong: { Rxb3: ['You got my bishop, but I take back. Now your king has a square again, so not even stalemate can save you.', 'Rxb3'] },
+          miss: 'You’re still lost. Your king and your pawn are stuck, so how can you get rid of your rook?',
+        },
+        { move: 'Kg1', say: 'I step away. And now?' },
+        {
+          hint: 'Your rook wants to be taken. Follow my king, and leave him no choice.',
+          hintDraw: 'gold g1, gold h3',
+          move: 'Rh1+',
+          say: 'Your rook doesn’t give up! It’s check again, and there’s nowhere left for my king to go.',
+        },
+        { move: 'Kxh1', say: 'I have to take it, and it’s stalemate. When you’ve lost nearly everything, giving away the rest can save you.' },
+      ],
+    },
+    {
+      part: 'own',
+      fen: '7k/8/5KP1/8/8/8/P7/8 w - - 0 1',
+      play: { goal: 'mate' },
+      ask: 'Now win this one against me, all the way to checkmate. I’ll be hoping for stalemate the whole time!',
+      tips: [
+        { until: 'close', say: 'My king is far away from yours. Push your pawns, and see if I can still move.' },
+        { say: 'Before every move: can my king still go somewhere? If not, it has to be check.' },
+      ],
+      say: 'Checkmate! I was waiting for one careless move, and it never came.',
+    },
+    {
+      part: 'own',
+      me: 'b',
+      fen: '8/5pk1/6p1/8/2K5/8/3q4/r7 b - - 0 1',
+      play: { goal: 'mate' },
+      ask: 'You’re Black, with a queen and a rook against my lonely king. This is where people stop thinking. You don’t! Give me checkmate.',
+      tips: [
+        { until: 'edge', say: 'Push my king to the edge of the board, one row after the other.' },
+        { say: 'I’m on the edge. Look for a check that takes all my squares away.' },
+      ],
+      say: 'Checkmate! The more you have, the easier a stalemate happens. So look at my king to the very end, and no win will slip away.',
+    },
+  ],
+}

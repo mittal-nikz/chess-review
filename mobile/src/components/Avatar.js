@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Image, StyleSheet, Text, View } from 'react-native'
+import { Image, StyleSheet, View } from 'react-native'
+import Text from './Text'
 import { colors } from '../theme'
 
 export default function Avatar({ name, url, size = 48, radius = size * 0.3 }) {
@@ -16,7 +17,7 @@ export default function Avatar({ name, url, size = 48, radius = size * 0.3 }) {
 }
 
 const styles = StyleSheet.create({
-  image: { backgroundColor: colors.surface2 },
-  letterBox: { backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' },
-  letter: { color: colors.muted, fontWeight: '800' },
+  image: { backgroundColor: colors.soft },
+  letterBox: { backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
+  letter: { color: colors.muted, fontWeight: 600 },
 })

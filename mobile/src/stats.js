@@ -1,9 +1,11 @@
+import { openingStory } from './learn/openingStory'
 import { classifyMove, moveScore, gameAccuracy } from './shared'
 
 // Grades and accuracy from whatever positions have been analysed so far.
 export function reviewStats(moves, evals) {
+  const story = openingStory(moves)
   const classifications = moves.map((move, i) =>
-    classifyMove({ move, ply: i + 1, evalBefore: evals[i], evalAfter: evals[i + 1] })
+    classifyMove({ move, ply: i + 1, book: story[i].book, evalBefore: evals[i], evalAfter: evals[i + 1] })
   )
   const scores = { w: [], b: [] }
   const counts = { w: {}, b: {} }

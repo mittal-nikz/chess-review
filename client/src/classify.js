@@ -62,7 +62,7 @@ function captureWithCheapest(chess, square) {
 
 // Most material the side to move can win by trading on `square`, with both
 // sides free to stop capturing once it no longer pays.
-function exchangeGain(chess, square) {
+export function exchangeGain(chess, square) {
   const target = chess.get(square)
   if (!target || !captureWithCheapest(chess, square)) return 0
   const gain = PIECE_VALUES[target.type] - exchangeGain(chess, square)
@@ -103,8 +103,9 @@ function isBrilliantCandidate(move) {
 
 // Classifies one played move. evalBefore/evalAfter are White-perspective
 // {cp, mate, bestMove} entries from the analysis array, for the positions
-// immediately before and after this move.
-export function classifyMove({ move, ply, evalBefore, evalAfter }) {
+// immediately before and after this move. `book` is whether it's a known opening
+// move; without a list to check, the first few moves are taken to be.
+export function classifyMove({ move, ply, evalBefore, evalAfter, book = ply <= THRESH.bookPlyLimit }) {
   if (!evalBefore || !evalAfter) return null
 
   const moverColor = move.color
@@ -118,7 +119,10 @@ export function classifyMove({ move, ply, evalBefore, evalAfter }) {
   const playedUci = move.from + move.to + (move.promotion ?? '')
   const isBest = evalBefore.bestMove === playedUci
 
-  if (ply <= THRESH.bookPlyLimit && loss < THRESH.inaccuracy) {
+  // Sound (engine's choice), still level or better, and not already won.
+  const brilliant = () => isBest && afterPct >= 45 && beforePct < 97 && isBrilliantCandidate(move)
+  // Known or not, a sacrifice past the first few moves deserves its mark.
+  if (book && loss < THRESH.inaccuracy && (ply <= THRESH.bookPlyLimit || !brilliant())) {
     return { category: 'book', loss }
   }
   if (loss >= THRESH.blunder) {
@@ -130,8 +134,7 @@ export function classifyMove({ move, ply, evalBefore, evalAfter }) {
   if (loss >= THRESH.inaccuracy) {
     return { category: 'inaccuracy', loss }
   }
-  // Sound (engine's choice), still level or better, and not already won.
-  if (isBest && afterPct >= 45 && beforePct < 97 && isBrilliantCandidate(move)) {
+  if (brilliant()) {
     return { category: 'brilliant', loss }
   }
   if (isBest) return { category: 'best', loss }

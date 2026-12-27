@@ -1,122 +1,157 @@
-// The pieces of the report screen: the two players, accuracy and categories.
-import { StyleSheet, Text, View } from 'react-native'
-import Avatar from './Avatar'
-import { CategoryIcon, CrownIcon } from './Icons'
+// The pieces of the report: how the game went, and a table comparing the two
+// players.
+import { memo, useEffect, useRef } from 'react'
+import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native'
+import Coach from './Coach'
+import Flicker, { randomAccuracy, randomRating, useTurn } from './Flicker'
+import GameLine, { LINE_HEIGHT } from './GameLine'
+import { CategoryIcon } from './Icons'
+import { Gradient } from './Sky'
+import Text from './Text'
 import { CATEGORY_ORDER, CLASSIFICATION_INFO } from '../shared'
-import { capitalize, formatAccuracy, gameResult } from '../format'
 import { colors } from '../theme'
 
-function Player({ player, avatar }) {
-  const won = player.result === 'win'
+// How far the sheet below slides up over the sky.
+export const OVERLAP = 28
+const WORDS = 80
+export const heroHeight = (top) => top + WORDS + LINE_HEIGHT + 8 + OVERLAP
+
+export function Hero({ top, title, subtitle, mood, analysing, ...line }) {
+  const { width } = useWindowDimensions()
   return (
-    <View style={styles.player}>
-      <View style={[styles.ring, won && styles.ringWon]}>
-        <Avatar name={player.username} url={avatar} size={58} radius={14} />
-      </View>
-      {won && (
-        <View style={styles.crown}>
-          <CrownIcon />
+    <View style={{ height: heroHeight(top) }}>
+      <Gradient id="sky" stops={colors.sky} />
+      <View style={[styles.words, { marginTop: top }]}>
+        <View style={styles.say}>
+          <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
+            {title}
+          </Text>
+          <Text style={styles.subtitle} numberOfLines={1}>
+            {subtitle}
+          </Text>
         </View>
-      )}
-      <Text style={styles.name} numberOfLines={1}>
-        {player.username}
-      </Text>
-      <Text style={styles.muted}>{player.rating}</Text>
+        <Coach size={54} mood={mood} beat={`${analysing} ${title}`} />
+      </View>
+      <GameLine width={width} analysing={analysing} {...line} />
     </View>
   )
 }
 
-export function Players({ game, profiles }) {
+// --- The table: you on the left edge, them on the right, names in between ---
+
+// Lands with a small spring.
+function Count({ value, done, right }) {
+  const scale = useRef(new Animated.Value(1)).current
+  const was = useRef(done)
+  useEffect(() => {
+    if (done && !was.current) {
+      scale.setValue(1.35)
+      Animated.spring(scale, { toValue: 1, friction: 5, tension: 160, useNativeDriver: true }).start()
+    }
+    was.current = done
+  }, [done])
   return (
-    <View style={styles.versus}>
-      <Player player={game.white} avatar={profiles.white?.avatar} />
-      <View style={styles.middle}>
-        <Text style={styles.result}>{gameResult(game)}</Text>
-        <Text style={styles.muted}>{capitalize(game.timeClass)}</Text>
-      </View>
-      <Player player={game.black} avatar={profiles.black?.avatar} />
+    <View style={[styles.side, right && styles.right]}>
+      <Animated.View style={{ transform: [{ scale }] }}>
+        <Text number style={[styles.count, value === 0 && styles.none]}>
+          {value}
+        </Text>
+      </Animated.View>
     </View>
   )
 }
 
-export function Stats({ accuracy, counts }) {
-  return (
-    <View style={styles.card}>
-      <View style={styles.accuracyRow}>
-        <Text style={[styles.accuracy, styles.accuracyWhite]}>{formatAccuracy(accuracy.white)}</Text>
-        <Text style={styles.accuracyLabel}>Accuracy</Text>
-        <Text style={[styles.accuracy, styles.accuracyBlack]}>{formatAccuracy(accuracy.black)}</Text>
+function Score({ label, mine, theirs, analysing, turn, random, widest, style: rowStyle }) {
+  const number = (value, right) => {
+    const style = [styles.score, right && styles.theirScore, analysing && styles.none]
+    return (
+      <View style={[styles.side, right && styles.right]}>
+        {analysing ? (
+          <Flicker turn={turn} random={random} widest={widest} style={style} />
+        ) : (
+          <Text number style={style}>
+            {value ?? '–'}
+          </Text>
+        )}
       </View>
-      {CATEGORY_ORDER.map((category) => {
-        const info = CLASSIFICATION_INFO[category]
-        const count = (value) => (
-          <Text style={[styles.count, value > 0 && { color: info.color }]}>{value}</Text>
-        )
+    )
+  }
+  return (
+    <View style={[styles.row, { height: SCORE }, rowStyle]}>
+      {number(mine)}
+      <Text style={styles.scoreName}>{label}</Text>
+      {number(theirs, true)}
+    </View>
+  )
+}
+
+const NAMES = 20
+const SCORE = 56
+
+// `space` is the height there is to fill. The rows share it in plain numbers,
+// because Android doesn't stretch them inside a scrolling page the way browsers do.
+// While `analysing`, the scores flick and the counts wait at zero. Then `landed`
+// counts the rows that have filled in.
+export const Comparison = memo(function Comparison({ mine, theirs, names, accuracy, ratings, counts, analysing, landed, space }) {
+  const turn = useTurn(analysing)
+  const scores = { analysing, turn }
+  const row = { height: Math.max(34, Math.min(48, Math.floor((space - NAMES - SCORE * 2) / CATEGORY_ORDER.length))) }
+  return (
+    <View>
+      <View style={styles.names}>
+        <Text style={styles.nameOf}>{names[0]}</Text>
+        <Text style={styles.nameOf}>{names[1]}</Text>
+      </View>
+      <Score
+        label="Accuracy"
+        mine={accuracy[mine]?.toFixed(1)}
+        theirs={accuracy[theirs]?.toFixed(1)}
+        random={randomAccuracy}
+        widest="88.8"
+        style={styles.first}
+        {...scores}
+      />
+      {CATEGORY_ORDER.map((kind, i) => {
+        const done = !analysing && i < landed
+        const count = (side) => (done ? counts[side[0]][kind] || 0 : 0)
         return (
-          <View key={category} style={styles.row}>
-            {count(counts.w[category] || 0)}
-            <View style={styles.categoryName}>
-              <CategoryIcon category={category} />
-              <Text style={styles.categoryLabel}>{info.label}</Text>
+          <View key={kind} style={[styles.row, row]}>
+            <Count value={count(mine)} done={done} />
+            <View style={styles.kind}>
+              <CategoryIcon category={kind} size={18} />
+              <Text style={styles.kindName}>{CLASSIFICATION_INFO[kind].label}</Text>
             </View>
-            {count(counts.b[category] || 0)}
+            <Count value={count(theirs)} done={done} right />
           </View>
         )
       })}
+      <Score label="Game rating" mine={ratings[mine]} theirs={ratings[theirs]} random={randomRating} widest="8888" {...scores} />
     </View>
   )
-}
+})
 
 const styles = StyleSheet.create({
-  versus: { flexDirection: 'row', gap: 8, paddingTop: 6 },
-  player: { flex: 1, alignItems: 'center' },
-  ring: { padding: 3, borderRadius: 17, borderWidth: 3, borderColor: 'transparent' },
-  ringWon: { borderColor: colors.accent },
-  crown: {
-    position: 'absolute',
-    top: -4,
-    right: '22%',
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  name: { color: colors.text, fontWeight: '700', fontSize: 15, marginTop: 4, maxWidth: '100%' },
-  muted: { color: colors.muted, fontSize: 13 },
-  middle: { alignItems: 'center', paddingTop: 20 },
-  result: { color: colors.text, fontSize: 22, fontWeight: '800' },
-  card: { backgroundColor: colors.surface, borderRadius: 16, padding: 14 },
-  accuracyRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
-  accuracy: {
-    flex: 1,
-    overflow: 'hidden',
-    borderRadius: 12,
-    paddingVertical: 10,
-    fontSize: 28,
-    fontWeight: '800',
-    textAlign: 'center',
-    fontVariant: ['tabular-nums'],
-  },
-  accuracyWhite: { backgroundColor: colors.white, color: '#16181b' },
-  accuracyBlack: { backgroundColor: colors.graphBack, color: '#fff' },
-  accuracyLabel: { width: 86, textAlign: 'center', color: colors.muted, fontSize: 13, fontWeight: '700' },
+  words: { height: WORDS, flexDirection: 'row', gap: 12, paddingLeft: 26, paddingRight: 24 },
+  say: { flex: 1 },
+  title: { color: colors.onSky, fontSize: 40, lineHeight: 48, fontWeight: 300, letterSpacing: -1.1 },
+  subtitle: { color: 'rgba(255, 255, 255, 0.86)', fontSize: 15, marginTop: 1 },
+  names: { height: NAMES, flexDirection: 'row', justifyContent: 'space-between' },
+  nameOf: { color: colors.muted, fontSize: 14 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
+    borderTopWidth: 1,
+    borderTopColor: colors.hair,
   },
-  count: {
-    flex: 1,
-    textAlign: 'center',
-    color: colors.muted,
-    fontSize: 17,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-  },
-  categoryName: { width: 130, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 6 },
-  categoryLabel: { color: colors.text, fontSize: 15, fontWeight: '600' },
+  first: { borderTopWidth: 0 },
+  side: { flex: 1, alignItems: 'flex-start' },
+  right: { alignItems: 'flex-end' },
+  score: { fontSize: 34, lineHeight: 42, fontWeight: 400, letterSpacing: -1 },
+  theirScore: { color: colors.muted, textAlign: 'right' },
+  scoreName: { fontSize: 15 },
+  // A fixed width keeps the icons in one line down the page.
+  kind: { width: 112, flexDirection: 'row', alignItems: 'center', gap: 11 },
+  kindName: { fontSize: 15 },
+  count: { fontSize: 16, fontWeight: 600 },
+  none: { color: colors.faint, fontWeight: 400 },
 })

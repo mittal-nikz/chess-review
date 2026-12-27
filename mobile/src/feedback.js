@@ -31,9 +31,27 @@ function tick() {
   done.catch(() => {})
 }
 
-// `move` is the chess.js move being shown, if there is one.
-export function moveFeedback(move, soundOn) {
-  if (Platform.OS !== 'web') tick()
+let waiting = null
+
+// A light tick for each move passed while sliding along the graph.
+export function slideFeedback() {
+  clearTimeout(waiting)
+  if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {})
+}
+
+// `move` is the chess.js move being shown, if there is one. A special move is
+// felt when it lands: `effect` is its kind and `delay` how long that takes.
+export function moveFeedback(move, soundOn, effect, delay = 0) {
+  clearTimeout(waiting)
+  if (effect) waiting = setTimeout(() => land(move, soundOn, effect), delay)
+  else land(move, soundOn)
+}
+
+function land(move, soundOn, effect) {
+  if (Platform.OS !== 'web') {
+    if (effect) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {})
+    else tick()
+  }
   if (!soundOn) return
   const kind = /[+#]/.test(move?.san ?? '') ? 'check' : move?.captured ? 'capture' : 'move'
   try {

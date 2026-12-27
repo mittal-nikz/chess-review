@@ -1,21 +1,59 @@
 // Stepping through the game on the board, and trying other moves.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { Redirect, Stack, useLocalSearchParams } from 'expo-router'
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import Board from '../src/components/Board'
-import Press from '../src/components/Press'
-import { CoachCard, EvalBar, MoveStrip, NavBar, PlayerStrip } from '../src/components/BoardParts'
-import { FlipIcon, SoundOffIcon, SoundOnIcon } from '../src/components/Icons'
-import { createEngine } from '../src/engine'
-import { moveFeedback, useSoundSetting } from '../src/feedback'
-import { applyMoves, CLASSIFICATION_INFO, explainMove, fenAtPly, sanForUci, sideFor } from '../src/shared'
+import Board, { LANDS_AT } from '../src/components/Board'
+import {
+  BALANCE_HEIGHT,
+  Balance,
+  IMPERFECT,
+  NOTATION_HEIGHT,
+  Notation,
+  SLIDER_HEIGHT,
+  Slider,
+  Verdict,
+} from '../src/components/BoardParts'
+import Button from '../src/components/Button'
+import { FlipIcon, NextIcon, PrevIcon, SoundOffIcon, SoundOnIcon } from '../src/components/Icons'
+import { Gradient } from '../src/components/Sky'
+import TopBar from '../src/components/TopBar'
+import { moveFeedback, slideFeedback, useSoundSetting } from '../src/feedback'
+import { commentOn } from '../src/learn/comment'
+import { openingOf } from '../src/learn/openings'
+import { introduce, openingStory } from '../src/learn/openingStory'
+import { useJudge } from '../src/learn/useJudge'
+import {
+  applyMoves,
+  chancesFor,
+  CLASSIFICATION_INFO,
+  classifyMove,
+  evalToWinPercent,
+  fenAtPly,
+  sanForUci,
+  sideFor,
+} from '../src/shared'
 import { useReview, useUser } from '../src/state'
 import { colors } from '../src/theme'
 
-const MOVETIME_MS = 800
-// The height of everything in the board area except the board itself.
-const AROUND_BOARD = 40 + 40 + 18
+const MARGIN = 16
+const BUTTON = 54
+const GAP = 14
+// Room kept for the words above the board, and for the graph below it.
+const WORDS_HEIGHT = 150
+const BELOW_HEIGHT = GAP + SLIDER_HEIGHT + NOTATION_HEIGHT
+// The moves worth stopping at.
+const MOMENTS = new Set(['brilliant', 'mistake', 'miss', 'blunder'])
+// Your own slips of this size are for you to solve before the answer is shown.
+const TO_SOLVE = new Set(['mistake', 'miss', 'blunder'])
+// When jumping to a move, how long the position before it is shown first.
+const LEAD_MS = 420
+
+// Two sentences in one comment, as long as both fit above the board.
+const joined = (text, more, room) => (more && (!text || text.length + more.length < room) ? [text, more].filter(Boolean).join(' ') : text)
+const ROOM = 165
+const ROOM_WITH_LINK = 125
 
 const withAlpha = (hex, alpha) =>
   `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')}, ${alpha})`
@@ -26,49 +64,45 @@ export default function BoardScreen() {
   return <Review key={game.url} />
 }
 
-// The engine's opinion of positions that aren't part of the game.
-function useLiveEval(fen) {
-  const engine = useRef(null)
-  const [live, setLive] = useState(null)
-
-  useEffect(() => () => engine.current?.terminate(), [])
-
+// The engine's opinions of a line you're trying, worked out one position at a
+// time and remembered, so taking a move back costs nothing.
+function useLineEvals(line) {
+  const look = useJudge()
+  const known = useRef({}).current
+  const [turn, redraw] = useState(0)
+  const misses = useRef(0)
+  const wanted = line.find((move) => !known[move.after])?.after
   useEffect(() => {
-    if (!fen) {
-      setLive(null)
-      return undefined
-    }
-    let cancelled = false
-    // Drop a broken engine; the next move starts a new one.
-    const drop = () => {
-      engine.current?.terminate()
-      engine.current = null
-    }
-    try {
-      engine.current ??= createEngine()
-    } catch {
-      return undefined
-    }
-    engine.current
-      .evaluate(fen, { movetime: MOVETIME_MS })
-      .then((evaluation) => !cancelled && setLive({ fen, evaluation }), drop)
+    if (!wanted) return undefined
+    let left = false
+    look(wanted).then((evaluation) => {
+      if (evaluation) known[wanted] = evaluation
+      // No answer: ask again, but not for ever.
+      misses.current = evaluation ? 0 : misses.current + 1
+      if (!left && misses.current < 4) redraw((n) => n + 1)
+    })
     return () => {
-      cancelled = true
+      left = true
     }
-  }, [fen])
-
-  return fen ? live : null
+  }, [wanted, line.length, turn])
+  return known
 }
 
 function Review() {
   const params = useLocalSearchParams()
+  const router = useRouter()
   const insets = useSafeAreaInsets()
   const { username } = useUser()
-  const { game, moves, evals, classifications, accuracy, profiles } = useReview()
+  const { game, moves, evals, classifications, profiles } = useReview()
   const total = moves.length
   const clamp = (n) => Math.max(0, Math.min(total, n))
 
   const [ply, setPly] = useState(() => clamp(Number(params.ply) || 0))
+  // True while the position before the move is on the board, so that arriving
+  // at a move from elsewhere still plays it.
+  const [leading, setLeading] = useState(ply > 0)
+  // Sliding along the graph moves too fast for the special effects.
+  const [sliding, setSliding] = useState(false)
   const [flipped, setFlipped] = useState(false)
   const [selected, setSelected] = useState(null)
   const [showBetter, setShowBetter] = useState(false)
@@ -76,62 +110,137 @@ function Review() {
   const [area, setArea] = useState(null)
   const [soundOn, toggleSound] = useSoundSetting()
 
-  const exploring = explorePath.length > 0
   const mainFen = fenAtPly(moves, ply)
-  const exploreFen = useMemo(
-    () => (explorePath.length ? applyMoves(mainFen, explorePath).fen() : null),
-    [mainFen, explorePath]
-  )
+  // The moves you've tried, played on from the game.
+  const line = useMemo(() => {
+    const chess = applyMoves(mainFen, [])
+    return explorePath.map((step) => chess.move(step))
+  }, [mainFen, explorePath])
+  const exploring = line.length > 0
+  const tried = line.at(-1)
   const showingBetter = showBetter && !exploring && ply > 0
-  const displayFen = exploreFen ?? (showingBetter ? moves[ply - 1].before : mainFen)
-  const live = useLiveEval(exploreFen)
+  const displayFen = tried?.after ?? (showingBetter || leading ? moves[ply - 1].before : mainFen)
+  // The side that is checkmated in the position shown, if any.
+  const mated = useMemo(() => {
+    const chess = applyMoves(displayFen, [])
+    return chess.isCheckmate() ? chess.turn() : null
+  }, [displayFen])
+  const lineEvals = useLineEvals(line)
 
   function resetExplore() {
     setExplorePath([])
     setSelected(null)
     setShowBetter(false)
+    setLeading(false)
+  }
+
+  const effectAt = (at) => {
+    if (moves[at - 1]?.san.endsWith('#')) return 'mate'
+    return classifications[at - 1]?.category === 'brilliant' ? 'brilliant' : null
+  }
+  const sound = (at) => {
+    const effect = effectAt(at)
+    moveFeedback(moves[at - 1], soundOn, effect, LANDS_AT[effect])
   }
 
   function goToPly(target) {
     const next = clamp(target)
     // Sound the move being made, or the one being taken back.
-    if (next !== ply) moveFeedback(next === ply - 1 ? moves[ply - 1] : moves[next - 1], soundOn)
+    if (next === ply + 1) sound(next)
+    else if (next !== ply) moveFeedback(next === ply - 1 ? moves[ply - 1] : moves[next - 1], soundOn)
     resetExplore()
+    setSliding(false)
     setPly(next)
   }
 
+  // Steps back through the moves you tried, or forward along the arrow.
+  function backTo(count) {
+    moveFeedback(line[count], soundOn)
+    setSelected(null)
+    setExplorePath((path) => path.slice(0, count))
+  }
+  const stepBack = () => (exploring ? backTo(line.length - 1) : goToPly(ply - 1))
+  const stepOn = () => {
+    if (!exploring) goToPly(ply + 1)
+    else if (best && best !== '(none)') playMove(best.slice(0, 2), best.slice(2, 4), best[4])
+  }
+
+  function slideTo(target) {
+    slideFeedback()
+    resetExplore()
+    setSliding(true)
+    setPly(clamp(target))
+  }
+
+  // Goes to the position before a move, then plays it.
+  function playPly(target) {
+    if (target === ply + 1) return goToPly(target)
+    resetExplore()
+    setSliding(false)
+    setPly(target)
+    setLeading(true)
+  }
+  useEffect(() => {
+    if (!leading) return undefined
+    const timer = setTimeout(() => {
+      setLeading(false)
+      sound(ply)
+    }, LEAD_MS)
+    return () => clearTimeout(timer)
+  }, [leading, ply])
+
   // Both ways of trying a move: dragging a piece, or tapping it then a square.
-  function playMove(from, to) {
+  function playMove(from, to, promotion = 'q') {
     let move
     try {
-      move = applyMoves(displayFen, []).move({ from, to, promotion: 'q' })
+      move = applyMoves(displayFen, []).move({ from, to, promotion })
     } catch {
       return false
     }
     moveFeedback(move, soundOn)
     if (showingBetter) setPly(ply - 1)
     setShowBetter(false)
-    setExplorePath((path) => [...path, { from, to, promotion: 'q' }])
+    setExplorePath((path) => [...path, { from, to, promotion }])
     setSelected(null)
     return true
   }
 
   const movable = (square) => {
+    if (leading) return false
     const chess = applyMoves(displayFen, [])
     return chess.get(square)?.color === chess.turn()
   }
 
   function pressSquare(square) {
+    if (leading) return
     if (selected && playMove(selected, square)) return
     setSelected(square !== selected && movable(square) ? square : null)
   }
 
   const lastMainMove = ply > 0 ? moves[ply - 1] : null
-  const lastMove = exploring ? explorePath.at(-1) : showingBetter ? null : lastMainMove
-  const lastClass = !exploring && ply > 0 ? classifications[ply - 1] : null
-  const evaluation = exploring ? live?.evaluation : evals[showingBetter ? ply - 1 : ply]
+  const lastMove = exploring ? tried : showingBetter || leading ? null : lastMainMove
+  // A move you try is graded like one from the game, as soon as the engine has
+  // seen the positions on both sides of it.
+  const triedBefore = exploring && (line.length > 1 ? lineEvals[tried.before] : evals[ply])
+  const triedAfter = exploring && lineEvals[tried.after]
+  const triedClass = useMemo(
+    () => (triedBefore && triedAfter ? classifyMove({ move: tried, book: false, evalBefore: triedBefore, evalAfter: triedAfter }) : null),
+    [tried, triedBefore, triedAfter]
+  )
+  const lastClass = exploring ? triedClass : ply > 0 ? classifications[ply - 1] : null
   // While a new position is being searched, the bar holds but the arrow goes.
-  const best = !exploring || live?.fen === exploreFen ? evaluation?.bestMove : null
+  const evaluation = exploring ? triedAfter : evals[showingBetter || leading ? ply - 1 : ply]
+  const best = leading ? null : evaluation?.bestMove
+  // After a slip, point at the move that was better rather than the reply to it.
+  const instead =
+    !exploring && !leading && !showingBetter && IMPERFECT.has(lastClass?.category) ? evals[ply - 1]?.bestMove : null
+  const mySide = sideFor(game, username)
+  const isMine = (move) => !mySide || move.color === mySide[0]
+  const slip = Boolean(
+    mySide && !exploring && lastMainMove && isMine(lastMainMove) && TO_SOLVE.has(lastClass?.category) && evals[ply - 1]?.bestMove
+  )
+  const unsolved = slip && !showingBetter && !leading
+  const pointed = unsolved ? null : (instead ?? best)
   const betterMove =
     ply > 0 && evals[ply - 1] ? sanForUci(moves[ply - 1].before, evals[ply - 1].bestMove) : null
 
@@ -153,88 +262,182 @@ function Review() {
       .filter((t, i, all) => all.findIndex((other) => other.square === t.square) === i)
   }
 
-  const commentary =
-    !exploring && lastMainMove && lastClass
-      ? explainMove({
-          move: lastMainMove,
-          classification: lastClass,
-          betterSan: betterMove === lastMainMove.san ? null : betterMove,
-        })
-      : null
-
-  const orientation = (sideFor(game, username) === 'black') !== flipped ? 'black' : 'white'
-  const top = orientation === 'white' ? 'black' : 'white'
-  const player = (side) => (
-    <PlayerStrip player={game[side]} avatar={profiles[side]?.avatar} accuracy={accuracy[side]} />
+  const moments = useMemo(
+    () => classifications.flatMap((c, i) => (c && MOMENTS.has(c.category) ? [i + 1] : [])),
+    [classifications]
   )
-  const boardSize = area ? Math.min(area.width, area.height - AROUND_BOARD) : 0
+  // Working out a comment takes a moment, so they're kept, and the likely next
+  // ones are made ready while nothing is moving.
+  const comments = useRef({}).current
+  const [, showComment] = useState(0)
+  const story = openingStory(moves)
+  const commentAt = (at) => {
+    const move = moves[at - 1]
+    const category = classifications[at - 1]?.category
+    if (!category || category === 'book' || !evals[at - 1] || !evals[at]) return null
+    const { news, text } = story[at - 1]
+    return (comments[`${at} ${category}`] ??= joined(
+      commentOn({
+        move,
+        category,
+        before: evals[at - 1],
+        after: evals[at],
+        mine: isMine(move),
+        secret: Boolean(mySide) && isMine(move) && TO_SOLVE.has(category),
+      }),
+      news && text,
+      IMPERFECT.has(category) ? ROOM_WITH_LINK : ROOM
+    ))
+  }
+  useEffect(() => {
+    if (exploring) return undefined
+    const timer = setTimeout(() => {
+      if (sliding && !comments[`${ply} ${classifications[ply - 1]?.category}`] && commentAt(ply)) showComment((n) => n + 1)
+      for (const at of [ply + 1, moments.find((moment) => moment > ply)]) if (at <= total) commentAt(at)
+    }, 420)
+    return () => clearTimeout(timer)
+  }, [ply, exploring, classifications])
+  const triedComment = useMemo(
+    () => {
+      if (!triedClass) return null
+      const opening = openingOf(tried.after)
+      const comment = commentOn({ move: tried, category: triedClass.category, before: triedBefore, after: triedAfter, mine: isMine(tried) })
+      return joined(comment, opening && introduce(opening, openingOf(tried.before)), ROOM)
+    },
+    [triedClass]
+  )
+  const commentary = exploring
+    ? triedComment
+    : lastClass?.category === 'book'
+      ? story[ply - 1].text
+      : sliding
+        ? (comments[`${ply} ${lastClass?.category}`] ?? null)
+        : commentAt(ply)
+
+  const orientation = (mySide === 'black') !== flipped ? 'black' : 'white'
+  // How the final checkmate went for the person reviewing.
+  const ending = !lastMainMove?.san.endsWith('#') ? null : !mySide || lastMainMove.color === mySide[0] ? 'won' : 'lost'
+  const pov = mySide ?? 'white'
+  const values = useMemo(() => chancesFor(evals, pov), [evals, pov])
+  // While a new position is being searched, the bar stays where it was.
+  const chance = useRef(50)
+  if (evaluation) {
+    const white = evalToWinPercent(evaluation)
+    chance.current = pov === 'white' ? white : 100 - white
+  }
+  const width = area ? area.width - MARGIN * 2 : 0
+  const boardSize = area ? Math.min(width, area.height - WORDS_HEIGHT - BALANCE_HEIGHT - BELOW_HEIGHT) : 0
+
+  const atEnd = ply === total && !exploring
+  const shownMoves = useMemo(() => (exploring ? [...moves.slice(0, ply), ...line] : moves), [moves, line, ply])
+  // These keep the same handlers between moves, so stepping through the game
+  // doesn't redraw them.
+  const act = useRef({})
+  act.current = {
+    goToPly: (target) => (exploring && target > ply ? backTo(target - ply) : goToPly(target)),
+    slideTo,
+    resetExplore,
+    showBetter: (show) => {
+      setSelected(null)
+      setShowBetter(show)
+    },
+  }
+  const onSelectPly = useCallback((target) => act.current.goToPly(target), [])
+  const onScrub = useCallback((target) => act.current.slideTo(target), [])
+  const onShowBetter = useCallback((show) => act.current.showBetter(show), [])
+  const onTryAgain = useCallback((at) => router.push({ pathname: '/practice', params: { ply: String(at) } }), [])
+  const menu = useMemo(
+    () => [
+      { label: 'Flip the board', icon: FlipIcon, onPress: () => setFlipped((f) => !f) },
+      { label: soundOn ? 'Turn sound off' : 'Turn sound on', icon: soundOn ? SoundOnIcon : SoundOffIcon, onPress: toggleSound },
+    ],
+    [soundOn]
+  )
 
   return (
     <View style={styles.screen}>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <View style={styles.headerButtons}>
-              <Press style={styles.headerButton} onPress={toggleSound} accessibilityLabel={soundOn ? 'Turn sound off' : 'Turn sound on'}>
-                {soundOn ? <SoundOnIcon size={22} /> : <SoundOffIcon size={22} />}
-              </Press>
-              <Press style={styles.headerButton} onPress={() => setFlipped((f) => !f)} accessibilityLabel="Flip board">
-                <FlipIcon size={22} />
-              </Press>
-            </View>
-          ),
-        }}
-      />
-
-      <CoachCard
-        exploring={exploring}
-        move={lastMainMove}
-        category={lastClass?.category}
-        text={commentary}
-        betterMove={betterMove}
-        showingBetter={showingBetter}
-        opening={game.opening}
-        onBackToGame={resetExplore}
-        onShowBetter={(show) => {
-          setSelected(null)
-          setShowBetter(show)
-        }}
-      />
-
+      <StatusBar style="dark" />
+      <View style={styles.mist}>
+        <Gradient id="mist" stops={[colors.mist, colors.bg]} />
+      </View>
+      <TopBar title={exploring ? 'Your own line' : ply ? `Move ${Math.ceil(ply / 2)} of ${Math.ceil(total / 2)}` : `${Math.ceil(total / 2)} moves`} items={menu} />
       <View style={styles.area} onLayout={(e) => setArea(e.nativeEvent.layout)}>
         {boardSize > 0 && (
           <>
-            {player(top)}
-            <EvalBar evaluation={evaluation} />
-            <View style={styles.boardRow}>
-              <Board
-                fen={displayFen}
-                width={boardSize}
-                orientation={orientation}
-                highlights={highlights}
-                targets={targets}
-                arrow={best && best !== '(none)' ? { from: best.slice(0, 2), to: best.slice(2, 4) } : null}
-                badge={lastClass && !showingBetter ? { square: lastMainMove.to, category: lastClass.category } : null}
-                canDrag={movable}
-                onSquarePress={pressSquare}
-                onDrop={playMove}
-              />
+            <Verdict
+              exploring={exploring}
+              move={exploring ? tried : lastMainMove}
+              ply={ply + line.length}
+              moments={moments.length}
+              category={lastClass?.category}
+              text={commentary}
+              ending={ending}
+              toSolve={slip}
+              onTryAgain={onTryAgain}
+              betterMove={betterMove}
+              showingBetter={showingBetter}
+              onShowBetter={onShowBetter}
+            />
+            <Balance evaluation={evaluation} chance={chance.current} width={boardSize} />
+            <Board
+              fen={displayFen}
+              width={boardSize}
+              orientation={orientation}
+              highlights={highlights}
+              landing={lastMove?.to}
+              targets={targets}
+              arrow={pointed && pointed !== '(none)' ? { from: pointed.slice(0, 2), to: pointed.slice(2, 4) } : null}
+              effect={
+                exploring ? (mated ? 'mate' : null) : showingBetter || leading || sliding ? null : effectAt(ply)
+              }
+              mated={mated}
+              badge={lastClass && lastMove ? { square: lastMove.to, category: lastClass.category } : null}
+              canDrag={movable}
+              onSquarePress={pressSquare}
+              onDrop={playMove}
+            />
+            <View style={styles.below}>
+              <Slider values={values} ply={ply} classifications={classifications} width={width} onScrub={onScrub} />
+              <Notation moves={shownMoves} ply={ply + line.length} category={lastClass?.category} onSelectPly={onSelectPly} />
             </View>
-            {player(orientation)}
           </>
         )}
       </View>
-
-      <MoveStrip moves={moves} ply={exploring ? -1 : ply} classifications={classifications} onSelectPly={goToPly} />
-      <NavBar ply={ply} total={total} exploring={exploring} onSelectPly={goToPly} bottom={insets.bottom} />
+      <View style={[styles.controls, { paddingBottom: insets.bottom + 14 }]}>
+        <Button
+          look="soft"
+          height={BUTTON}
+          icon={PrevIcon}
+          disabled={ply === 0 && !exploring}
+          onPress={stepBack}
+          onLongPress={() => goToPly(0)}
+          accessibilityLabel={exploring ? 'Take it back' : 'Previous move'}
+        />
+        <Button
+          height={BUTTON}
+          style={styles.next}
+          label={exploring ? 'Back to the game' : atEnd ? 'Back to the report' : 'Next moment'}
+          onPress={() => (exploring ? resetExplore() : atEnd ? router.back() : playPly(moments.find((moment) => moment > ply) ?? total))}
+        />
+        <Button
+          look="soft"
+          height={BUTTON}
+          icon={NextIcon}
+          disabled={atEnd || (exploring && !pointed)}
+          onPress={stepOn}
+          onLongPress={() => goToPly(total)}
+          accessibilityLabel={exploring ? 'Play the arrow’s move' : 'Next move'}
+        />
+      </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  area: { flex: 1, justifyContent: 'center' },
-  boardRow: { alignItems: 'center' },
-  headerButtons: { flexDirection: 'row' },
-  headerButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  screen: { flex: 1, backgroundColor: colors.bg },
+  mist: { position: 'absolute', left: 0, right: 0, top: 0, height: 340 },
+  area: { flex: 1, alignItems: 'center', justifyContent: 'space-between' },
+  below: { marginTop: GAP },
+  controls: { flexDirection: 'row', gap: 12, paddingHorizontal: MARGIN, paddingTop: 8 },
+  next: { flex: 1 },
 })

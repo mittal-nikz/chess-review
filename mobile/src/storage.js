@@ -39,6 +39,28 @@ export const saveReview = (url, evals) =>
     evals.map((e) => e && { depth: e.depth, cp: e.cp, mate: e.mate, bestMove: e.bestMove })
   )
 
+// Learning belongs to whoever is signed in, so two people can share a phone.
+let owner = ''
+export const setOwner = (name) => {
+  owner = (name ?? '').toLowerCase()
+}
+const own = (key) => `${key}:${owner}`
+
+// Which lessons are done, and the positions waiting to be practised.
+export const loadLessons = async () => (await read(own('lessons'))) ?? {}
+export const saveLessons = (lessons) => write(own('lessons'), lessons)
+// Where you are in the lessons you haven't finished: { id: { at, results } }.
+export const loadPlaces = async () => (await read(own('places'))) ?? {}
+export const savePlaces = (places) => write(own('places'), places)
+export const loadCards = async () => (await read(own('cards'))) ?? { cards: {}, games: {} }
+export const saveCards = (cards) => write(own('cards'), cards)
+// The ideas you used in each reviewed game: { url: { at, ids } }.
+export const loadUses = async () => (await read(own('uses'))) ?? {}
+export const saveUses = (uses) => write(own('uses'), uses)
+// Endless puzzles: { rating, count, seen }.
+export const loadPuzzles = () => read(own('puzzles'))
+export const savePuzzles = (puzzles) => write(own('puzzles'), puzzles)
+
 // Accuracy of reviewed games, for the games list: { url: { white, black } }.
 export const loadSummaries = async () => (await read(SUMMARIES)) ?? {}
 

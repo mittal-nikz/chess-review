@@ -26,6 +26,17 @@ export async function getPlayerProfile(username) {
   }
 }
 
+// Current and best rating per time control, or null if unavailable.
+export async function getPlayerStats(username) {
+  try {
+    return await chessComFetch(
+      `https://api.chess.com/pub/player/${encodeURIComponent(username)}/stats`
+    )
+  } catch {
+    return null
+  }
+}
+
 async function getArchives(username) {
   const data = await chessComFetch(
     `https://api.chess.com/pub/player/${encodeURIComponent(username)}/games/archives`
@@ -50,6 +61,8 @@ export async function getRecentGames(username, monthsBack = 3) {
       rated: g.rated,
       endTime: g.end_time,
       opening: openingNameFromEcoUrl(g.eco),
+      // Only some games come with chess.com's own accuracy.
+      accuracies: g.accuracies ?? null,
       white: {
         username: g.white.username,
         rating: g.white.rating,

@@ -1,0 +1,296 @@
+// A piece that's lost anyway takes the most it can on its way.
+export default {
+  id: 'desperado',
+  version: 2,
+  title: 'Go down fighting',
+  about: 'Lost anyway? Sell it dearly',
+  icon: 'n',
+  topic: 'hanging',
+  miss: 'Which of your pieces is in danger? Before it goes, look at everything it can take.',
+  remember: [
+    'A piece that’s lost anyway should take something first, even if it’s only a pawn.',
+    'Two pieces are in danger, yours and mine? Start with a check, or with the biggest capture.',
+    'But first ask: is it really lost? If it can run to safety, let it run.',
+  ],
+  boards: [
+    {
+      part: 'see',
+      fen: 'N7/pkp2ppp/8/8/8/8/PPP2PPP/6K1 w - - 0 1',
+      turns: [
+        {
+          ask: 'My king attacks your knight. It has only two squares, b6 and c7, and I guard both. So it’s lost. But it can still take a pawn!',
+          draw: 'gold a8, red b6, red c7, green a8c7',
+          move: 'Nxc7',
+          say: 'If it dies anyway, it shouldn’t die for nothing.',
+        },
+        {
+          move: 'Kxc7',
+          say: 'I get your knight, but you got a pawn for it. A lost piece that takes something on its way is called a desperado.',
+        },
+      ],
+    },
+    {
+      part: 'see',
+      fen: 'N7/pkp2ppp/1b6/8/8/8/PPP2PPP/6K1 w - - 0 1',
+      turns: [
+        {
+          ask: 'The same lost knight, but now it can choose: a pawn on c7, or a bishop on b6. Sell it for the best price.',
+          draw: 'gold c7, gold b6, green a8b6',
+          move: 'Nxb6',
+          say: 'A bishop! My guards don’t scare a piece that’s already lost.',
+          wrong: { Nxc7: ['A pawn is better than nothing, but there was a bishop to take.', 'Bxc7'] },
+        },
+        {
+          move: 'cxb6',
+          say: 'I take back, and we’re equal. One moment ago you were losing a whole knight.',
+        },
+      ],
+    },
+    {
+      part: 'see',
+      fen: '4k3/2pb1ppp/p7/1N6/1n6/P7/5PPP/5RK1 w - - 0 1',
+      turns: [
+        {
+          ask: 'Both of us have a knight in danger. If you take mine, I take yours. But yours can take something first, and with check!',
+          draw: 'gold b5, gold b4, green b5c7',
+          move: 'Nxc7+',
+          say: 'A pawn, and I’m in check. So I have no time to save my own knight.',
+          sayDraw: 'green a3b4',
+        },
+        { move: 'Kd8', say: 'My king steps next to your knight.', sayDraw: 'green a3b4' },
+        { move: 'axb4', ask: 'Now take my knight.', draw: 'green a3b4', say: 'So we both lose a knight…' },
+        {
+          move: 'Kxc7',
+          say: '…but you have an extra pawn. When both pieces are in danger, let yours take something first.',
+        },
+      ],
+    },
+    {
+      part: 'help',
+      fen: '2k2b2/2p2ppp/p2p4/1N6/8/8/PPP2PPP/2B3K1 w - - 0 1',
+      turns: [
+        {
+          ask: 'My pawn attacks your knight. Should it take a pawn before it goes? Ask yourself something else first.',
+          draw: 'gold b5, red a6b5',
+          hint: 'Is your knight really lost? Look at all the squares where it can go.',
+          hintDraw: 'gold a3, gold c3, gold d4, gold a7',
+          move: 'Nd4',
+          say: 'Right, it wasn’t lost at all. A desperado is only for pieces that can’t be saved.',
+          also: {
+            Nc3: 'Right, it wasn’t lost at all. A desperado is only for pieces that can’t be saved.',
+            Na3: 'Right, it wasn’t lost at all. A desperado is only for pieces that can’t be saved.',
+          },
+          wrong: {
+            'Nxd6+': ['A knight for a pawn. But your knight wasn’t lost yet, it had good squares to go to.', 'Bxd6'],
+            Nxc7: ['A knight for a pawn. But your knight wasn’t lost yet, it had good squares to go to.', 'Kxc7'],
+          },
+          miss: 'My pawn attacks your knight. Does it have a safe square?',
+        },
+      ],
+    },
+    {
+      part: 'help',
+      real: true,
+      me: 'b',
+      fen: 'r1b2rk1/ppp1qppp/2n2n2/4N3/2BP4/8/PP1b1PPP/RN1QR1K1 w - - 0 12',
+      turns: [
+        { move: 'Nxc6', say: 'You’re Black, in a real game. I took your knight. Now my knight and my rook both attack your queen!', sayDraw: 'red c6e7, red e1e7' },
+        {
+          hint: 'She’s in danger, so what can she take on her way? Your bishop on d2 will help her.',
+          hintDraw: 'gold e7, gold e1, gold d2',
+          move: 'Qxe1+',
+          say: 'She takes my rook, with check! So I have to answer that first.',
+          wrong: { bxc6: ['You take my knight, but your queen was still in danger.', 'Rxe7'] },
+          miss: 'Your queen is in danger. She can run, but she can also take something.',
+        },
+        { move: 'Qxe1', say: 'I take your queen. Did she die alone?' },
+        {
+          hint: 'What was your bishop on d2 looking at all the time?',
+          hintDraw: 'gold d2, gold e1',
+          move: 'Bxe1',
+          say: 'No, my queen went with her. You gave a queen, and you got a queen and a rook.',
+        },
+      ],
+    },
+    {
+      part: 'help',
+      real: true,
+      me: 'w',
+      fen: '3r1r1k/1b3pbp/p1q3p1/1p4N1/2pP4/2P3Q1/PPB3PP/4RR1K b - - 13 27',
+      turns: [
+        { move: 'h6', say: 'White again. My pawn tells your knight to leave. Where should it go?', sayDraw: 'red h6g5' },
+        {
+          hint: 'It could go home. But your rook on f1 looks up the f-file. What could the two of them take together?',
+          hintDraw: 'gold g5, gold f1, gold f7',
+          move: 'Nxf7+',
+          say: 'It goes forward, not back! A pawn, and a check.',
+          wrong: { Nf3: ['Safe, but you let me off easily. Your knight could have sold itself for much more.', 'Qd6'] },
+          miss: 'That’s too friendly. Your knight has to leave, so let it take something.',
+        },
+        { move: 'Rxf7', say: 'I take your knight with my rook.' },
+        {
+          hint: 'Your rook on f1 was waiting for this.',
+          hintDraw: 'gold f1, gold f7',
+          move: 'Rxf7',
+          say: 'A rook and a pawn for one knight. An attacked piece doesn’t have to run, it can also ask for a good price.',
+        },
+      ],
+    },
+    {
+      part: 'help',
+      fen: '7k/5Q2/8/8/8/5K2/P5r1/8 b - - 0 1',
+      turns: [
+        {
+          ask: 'You’re Black and almost lost. My king attacks your rook, and your own king can’t move. What if your rook was gone?',
+          draw: 'gold h8, red f3g2',
+          hint: 'Then it’s stalemate, a draw! So give me your rook with a check that I can’t refuse. Look at my queen too.',
+          hintDraw: 'gold f3, gold f7',
+          move: 'Rf2+',
+          say: 'If I don’t take your rook, it takes my queen. And if I do…',
+          wrong: {
+            'Rg3+': ['Almost! But I don’t have to take it. My king walks away, and I keep my queen.', 'Ke4'],
+            Rxa2: ['A pawn is nice, but then I still have a queen, and you have nothing.', 'Qxa2'],
+          },
+          miss: 'You need me to take your rook. Which check leaves me no choice?',
+        },
+        {
+          move: 'Kxf2',
+          say: '…you have no move, and you’re not in check. Stalemate, so it’s a draw! Your last piece gave itself up and saved the game.',
+        },
+      ],
+    },
+    {
+      part: 'own',
+      real: true,
+      me: 'b',
+      fen: 'r1b2rk1/p1p2pp1/2ppnq1p/2b5/2B1PB1P/2N3Q1/PPP2PP1/R4RK1 w - - 1 14',
+      turns: [
+        { move: 'e5', say: 'You’re on your own now, with the black pieces. My little pawn attacks your queen. What do you do?' },
+        {
+          hint: 'She doesn’t have to run. What can she take, and who takes back after her?',
+          hintDraw: 'gold f6, gold f4, gold e6',
+          move: 'Qxf4',
+          say: 'She takes my bishop. My queen was guarding it, but I don’t feel good about that.',
+        },
+        { move: 'Qxf4', say: 'I take your queen.' },
+        {
+          hint: 'Your knight was looking at that square.',
+          hintDraw: 'gold e6, gold f4',
+          move: 'Nxf4',
+          say: 'Queen for queen, and my bishop is gone. I attacked your queen, and I forgot what she could take.',
+        },
+      ],
+    },
+    {
+      part: 'own',
+      real: true,
+      me: 'b',
+      fen: 'r1bqk2r/pp3ppp/2n5/4N3/8/2n5/PPP2PPP/R2QKB1R w KQkq - 0 11',
+      turns: [
+        { move: 'Nxc6', say: 'What a mess! My knight attacks your queen, and your knight attacks mine. Which piece do you take first?' },
+        {
+          hint: 'Both queens are in danger. Which capture gives check, so that I have no time for yours?',
+          hintDraw: 'gold d1, gold d8',
+          move: 'Qxd1+',
+          say: 'Check! Now I have to take back, and my knight has nothing left to attack.',
+          wrong: {
+            bxc6: ['You take a knight, but now I trade queens with check, and then I take your knight.', 'Qxd8+'],
+            Nxd1: ['You win my queen, but I win yours.', 'Nxd8'],
+          },
+        },
+        { move: 'Rxd1', say: 'Queens are gone. My pawn attacks your knight, and your pawn attacks mine. And now?' },
+        {
+          hint: 'Your knight is in danger. Let it take the most it can.',
+          hintDraw: 'gold c3, gold d1',
+          move: 'Nxd1',
+          say: 'It takes my rook! If I take it, your pawn takes my knight. First the check, then the biggest price.',
+          wrong: { bxc6: ['One knight for you, one knight for me. But yours could have taken a rook first.', 'bxc3'] },
+        },
+      ],
+    },
+    {
+      part: 'own',
+      real: true,
+      me: 'w',
+      fen: '1rr3k1/pp3p1B/4p3/4q1p1/2P2R2/6QP/P1P3PK/8 b - - 0 28',
+      turns: [
+        { move: 'Kg7', say: 'You’re White. I attack your bishop with my king, and your rook with my pawn and my queen. That’s too much, isn’t it?' },
+        {
+          hint: 'Your rook stands between two queens. What happens if it leaves with check?',
+          hintDraw: 'gold f4, gold g3, gold e5',
+          move: 'Rxf7+',
+          say: 'Your rook takes a pawn on its way, and it opens the line between our queens.',
+          sayDraw: 'green g3e5',
+          wrong: { Rg4: ['Your rook is safe there, but now my queen takes yours with check, and your bishop falls next.', 'Qxg3+'] },
+        },
+        { move: 'Kxf7', say: 'I have to deal with the check. So I take your rook.' },
+        {
+          hint: 'The line is open now.',
+          hintDraw: 'gold g3, gold e5',
+          move: 'Qxe5',
+          say: 'My queen! I attacked two of your pieces, and I forgot that my own queen had no guard.',
+        },
+      ],
+    },
+    {
+      part: 'own',
+      real: true,
+      me: 'w',
+      fen: 'r1b2rk1/5pp1/1p2p2p/p3N3/Pq1Pp3/1P2P3/2R2PPP/3Q1RK1 b - - 1 19',
+      turns: [
+        { move: 'Qxb3', say: 'I take a pawn. My queen attacks your rook, and your queen stands behind it. What do you do?' },
+        {
+          hint: 'Your rook opens the way to my queen when it moves. So where should it go?',
+          hintDraw: 'gold c2, gold b3, gold c8',
+          move: 'Rxc8',
+          say: 'It takes my bishop. And now our queens are looking at each other.',
+        },
+        { move: 'Qxd1', say: 'I take your queen first. Now take back carefully.' },
+        {
+          hint: 'Two of my rooks attack your rook on c8. What can it do before it’s lost?',
+          hintDraw: 'gold c8, gold f8',
+          move: 'Rxf8+',
+          say: 'Check! It’s lost anyway, so it takes a rook with it. And my queen can’t run away.',
+          wrong: { Rxd1: ['You get my queen, but now I take your rook on c8 for nothing.', 'Raxc8'] },
+        },
+        { move: 'Kxf8', say: 'I take it.' },
+        {
+          hint: 'Who is still standing on d1?',
+          hintDraw: 'gold d1, gold f1',
+          move: 'Rxd1',
+          say: 'And there goes my queen. You’re a bishop ahead, because your rook didn’t go down alone.',
+        },
+      ],
+    },
+    {
+      part: 'own',
+      real: true,
+      me: 'w',
+      fen: 'r4r2/1pp1qpk1/p1n2n2/4p1B1/4P3/1P1P2QP/1PP2PP1/R4RK1 b - - 3 17',
+      turns: [
+        { move: 'Nh5', say: 'The last one, and the hardest. My knight attacks your queen. Can you save her, or is there something better?' },
+        {
+          hint: 'My knight left f6. What was it hiding?',
+          hintDraw: 'gold g5, gold e7',
+          move: 'Bxe7+',
+          say: 'You take my queen, and with check, because your queen looks down the g-file.',
+        },
+        { move: 'Nxg3', say: 'I take your queen, and that stops the check. Now my knight is loose, and so is your bishop. What’s first?' },
+        {
+          hint: 'If you take my knight, I take your bishop. What can your bishop take before it goes?',
+          hintDraw: 'gold e7, gold f8',
+          move: 'Bxf8+',
+          say: 'A rook, and check again! Now I have no time to save my knight.',
+          wrong: { fxg3: ['You get my knight, but I get your bishop. It could have sold itself first.', 'Nxe7'] },
+        },
+        { move: 'Rxf8', say: 'I take your bishop at last.' },
+        {
+          hint: 'My knight is still standing there.',
+          hintDraw: 'gold g3, gold f2',
+          move: 'fxg3',
+          say: 'And my knight goes too. Everybody was in danger, and you always used your piece before you lost it. Well done!',
+        },
+      ],
+    },
+  ],
+}

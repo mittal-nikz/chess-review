@@ -1,0 +1,286 @@
+export default {
+  id: 'threats',
+  version: 2,
+  title: 'What do I want?',
+  about: 'See my threat before you move',
+  icon: 'k',
+  topic: 'defence',
+  miss: 'That doesn’t answer my threat. What do I want to do next?',
+  remember: [
+    'After each of my moves, ask first: what does he want?',
+    'Block, guard, move away, take the attacker, or threaten something bigger.',
+    'A free piece can be bait. Look for my threat before you take it.',
+  ],
+  boards: [
+    {
+      part: 'see',
+      me: 'w',
+      fen: '3q1rk1/ppb2ppp/8/8/8/2N5/PP2QPPP/5RK1 b - - 0 1',
+      open: 'One little question saves more games than anything else. First, let’s see what happens when you don’t ask it.',
+      turns: [
+        { move: 'Qd6', say: 'My queen takes a small step. Don’t think about it, and just push your pawn to a3.', sayDraw: 'green a2a3' },
+        { move: 'a3', any: true, say: 'So you have a plan. But I have one too…' },
+        {
+          move: 'Qxh2#',
+          say: 'Checkmate! My queen was looking at h2, and my bishop was right behind her. You only thought about your own move.',
+        },
+      ],
+    },
+    {
+      part: 'see',
+      me: 'w',
+      fen: '3q1rk1/ppb2ppp/8/8/8/2N5/PP2QPPP/5RK1 b - - 0 1',
+      turns: [
+        { move: 'Qd6', say: 'Once more. Now ask yourself: what does he want? Follow my queen’s line to h2.', sayDraw: 'red d6h2, green g2g3' },
+        {
+          ask: 'Close it with your pawn.',
+          move: 'g3',
+          say: 'Now my queen looks at a wall. There are five answers to a threat, and this was the first one: block it.',
+        },
+      ],
+    },
+    {
+      part: 'see',
+      me: 'w',
+      fen: '3r2k1/pp3pbp/6p1/8/2N5/8/PP3PPP/4R1K1 b - - 0 1',
+      turns: [
+        { move: 'Rc8', say: 'What do I want now? Your knight, because nobody guards it.', sayDraw: 'red c8c4, green b2b3' },
+        { ask: 'So here’s answer two: guard it.', move: 'b3', say: 'A rook for a knight would be a bad deal for me. I need something cheaper…' },
+        { move: 'b5', say: '…like a pawn! Against a pawn, your guard doesn’t help.', sayDraw: 'red b5c4, green c4d6' },
+        { ask: 'Answer three: move away.', move: 'Nd6', say: 'Your knight is safe, and it attacks my rook. Now I have to ask what you want!' },
+      ],
+    },
+    {
+      part: 'see',
+      me: 'w',
+      fen: '5rk1/ppq2ppp/8/5n2/8/8/PP3PPP/3Q1RK1 b - - 0 1',
+      turns: [
+        { move: 'Ne3', say: 'My knight attacks your queen and your rook. That looks scary! But can somebody take it?', sayDraw: 'red e3d1, red e3f1, green f2e3' },
+        { move: 'fxe3', say: 'Answer four, and often the best one: take the attacker. The fifth answer comes later.' },
+      ],
+    },
+    {
+      part: 'help',
+      me: 'w',
+      fen: 'r4rk1/pppq1ppp/2np4/8/5B2/3P1Q2/PPP2PPP/R3R1K1 b - - 0 1',
+      turns: [
+        { move: 'Nd4', say: 'My knight attacks your queen. Is that everything I want? Look at its next jump too.' },
+        {
+          hint: 'My knight also attacks your pawn on c2. What would it attack from there?',
+          hintDraw: 'gold c2, red d4f3, red d4c2',
+          move: 'Qd1',
+          say: 'Your queen is safe, and she guards c2. From there, my knight would have attacked both your rooks.',
+          wrong: {
+            Qg3: ['Your queen is safe, but that was only half of it. Now my knight attacks both your rooks.', 'Nxc2'],
+            Qxb7: ['You take a pawn, and I take one too. But mine comes with an attack on both your rooks.', 'Nxc2'],
+          },
+          miss: 'My knight wants two things: your queen, and the pawn on c2. Can you stop both?',
+        },
+      ],
+    },
+    {
+      part: 'help',
+      me: 'w',
+      fen: '5rk1/2R2ppp/pp6/1b4N1/8/1P6/P4PPP/6K1 b - - 0 1',
+      turns: [
+        { move: 'Rd8', say: 'My rook leaves the pawn on f7 alone. You attack it twice, and I guard it once. What do you do?' },
+        {
+          hint: 'Before you take, follow my rook down its line. Who guards your first row?',
+          hintDraw: 'gold d1, red d8d1',
+          move: 'h3',
+          say: 'You saw it! I wanted checkmate on d1. Now your king has a way out, and my pawn on f7 is still in danger.',
+          safe: 'Good, you didn’t fall for it. My rook wanted to go down to d1 and give checkmate.',
+          wrong: {
+            Rxf7: ['The pawn was bait. My rook goes all the way down, and your king has no way out. Checkmate!', 'Rd1#'],
+            Nxf7: ['The pawn was bait. My rook goes all the way down, and your king has no way out. Checkmate!', 'Rd1#'],
+          },
+          miss: 'My rook wants to go down to d1. Does your king have a way out then?',
+        },
+      ],
+    },
+    {
+      part: 'help',
+      me: 'w',
+      fen: '3q1rk1/pp3pbp/5np1/8/2B5/1P3N1P/P3QPP1/R5K1 b - - 0 1',
+      turns: [
+        { move: 'Nh5', say: 'My knight goes to the edge. You could chase it with a pawn. But what do I really want?' },
+        {
+          hint: 'My knight was standing in somebody’s way. Look at the bishop behind it, and follow its line.',
+          hintDraw: 'gold g7, red g7a1',
+          move: 'Rd1',
+          say: 'Well spotted! My knight only opened the line for my bishop. And now your rook attacks my queen.',
+          safe: 'Good, that saves your rook. When a piece moves, look at the line it opens behind it.',
+          wrong: { g4: ['You only looked at my knight. But my bishop can see your rook in the corner now.', 'Bxa1'] },
+          miss: 'My bishop on g7 has an open line now. What stands at the end of it?',
+        },
+      ],
+    },
+    {
+      part: 'help',
+      me: 'w',
+      fen: '3r2k1/pp3ppp/3b4/8/8/2N4P/PP3PP1/3R2K1 b - - 0 1',
+      turns: [
+        { move: 'Rc8', say: 'My rook attacks your knight. Do you have to do something about it?' },
+        {
+          hint: 'Your pawn guards the knight, and a rook for a knight is bad for me. So use your move for something else.',
+          hintDraw: 'gold c3, green b2c3',
+          move: 'Rxd6',
+          say: 'Right, that threat wasn’t real. And my rook had left my bishop alone. Not everything I do is dangerous!',
+          miss: 'You didn’t have to worry, because your knight has a guard. Look for something better: what did my rook leave behind?',
+        },
+      ],
+    },
+    {
+      part: 'help',
+      me: 'w',
+      fen: '5rk1/ppqn1ppp/4pn2/8/2PN1B2/1P4P1/P4P1P/3Q1RK1 b - - 0 1',
+      turns: [
+        { move: 'e5', say: 'My pawn attacks your knight and your bishop. If you save one, I take the other. Now it’s time for answer five…' },
+        {
+          hint: 'Threaten something bigger. Which of your two pieces can attack my queen?',
+          hintDraw: 'gold d4, gold f4, gold c7',
+          move: 'Nb5',
+          say: 'A bigger threat! My queen is worth more than your bishop, so I have to save her first.',
+          wrong: {
+            Be3: ['Your bishop is safe, but my pawn takes your knight.', 'exd4'],
+            Nf3: ['Your knight is safe, but my pawn takes your bishop.', 'exf4'],
+          },
+          miss: 'That doesn’t save both of them. Can one of them attack my queen?',
+        },
+        { move: 'Qb6', say: 'She’s safe. And what do I still want?' },
+        {
+          hint: 'My pawn still attacks one of your pieces.',
+          hintDraw: 'gold f4, red e5f4',
+          move: 'Be3',
+          say: 'Now both of them are safe, and my queen has to move again. All five answers, and you know them now.',
+          safe: 'Good, now both of them are safe. That’s all five answers, and you know them now.',
+        },
+      ],
+    },
+    {
+      part: 'own',
+      real: true,
+      fen: '5r1k/pp4pp/5p2/8/5qn1/1Q6/P1P2PPP/3R1RK1 w - - 4 22',
+      turns: [
+        {
+          ask: 'These are real games, and from now on I won’t tell you what I want. My pawn on b7 is free. What do you play?',
+          hint: 'What do I want? Find the square that my queen and my knight both attack.',
+          hintDraw: 'gold f4, gold g4',
+          move: 'Qg3',
+          say: 'You asked the question. I wanted checkmate on h2, and now you guard it and attack my queen too.',
+          also: {
+            g3: 'You asked the question. I wanted checkmate on h2, and your pawn closes the line and chases my queen.',
+            Qh3: 'You asked the question. I wanted checkmate on h2, and now your queen guards it and attacks my knight.',
+          },
+          wrong: { Qxb7: ['In the real game, somebody took this pawn too. My queen takes on h2, and it’s checkmate.', 'Qxh2#'] },
+        },
+      ],
+    },
+    {
+      part: 'own',
+      real: true,
+      fen: 'r2q1rk1/1p1b1pp1/p3p2p/8/4Q3/3B4/P1P2PPP/R4RK1 b - - 4 18',
+      turns: [
+        {
+          ask: 'You have the black pieces. Your bishop could go to c6 and attack my queen. Would you play that?',
+          hint: 'My queen isn’t alone on her line. Where does it end?',
+          hintDraw: 'gold d3, gold e4',
+          move: 'f5',
+          say: 'Your pawn closes my line to h7, and it attacks my queen. One move, two jobs!',
+          also: { g6: 'Good, your pawn closes my line to h7. My queen and my bishop wanted checkmate there.', Re8: 'Good, now your king has a way out. My queen and my bishop wanted checkmate on h7.' },
+          wrong: { Bc6: ['My queen doesn’t run away, because she has something better. She goes to h7, and it’s checkmate.', 'Qh7#'] },
+        },
+      ],
+    },
+    {
+      part: 'own',
+      real: true,
+      fen: 'r1bqk1nr/pppp1pp1/8/2b1p2p/2PnP3/2N3P1/PP1PNP1P/R1BQKB1R w KQkq - 2 6',
+      turns: [
+        {
+          ask: 'The game has only just begun, but I already want something big. What is it?',
+          hint: 'Look at every jump of my knight on d4. Which one gives check? And where could your king go then?',
+          hintDraw: 'gold d4',
+          move: 'Nxd4',
+          say: 'No knight, no threat. It wanted to go to f3, and that’s checkmate, because your own pieces shut your king in.',
+          also: { Bg2: 'Your bishop guards f3. My knight wanted to give checkmate there, because your own pieces shut your king in.' },
+          wrong: {
+            Nd5: ['A good square for your knight, but mine is faster. Your king can’t move, so it’s checkmate.', 'Nf3#'],
+            a3: ['A small move, and it loses the game. Your king can’t move, so it’s checkmate.', 'Nf3#'],
+          },
+          miss: 'My knight wants to give check on f3. Can you guard that square, or take the knight?',
+        },
+      ],
+    },
+    {
+      part: 'own',
+      real: true,
+      fen: 'r2q1bnr/pp2k1pp/4pp2/1bPpN2Q/8/2P5/PP3PPP/RNB2RK1 b - - 0 10',
+      turns: [
+        {
+          ask: 'You’re Black. You can take my rook or my knight, and the rook is worth more. So which one do you take?',
+          hint: 'What does my queen want? And which of my pieces helps her?',
+          hintDraw: 'gold h5, gold e8, gold f7',
+          move: 'fxe5',
+          say: 'The dangerous one! My knight was guarding f7, and my queen wanted to give checkmate there.',
+          wrong: { Bxf1: ['A whole rook, but it was bait. My queen goes to f7, and my knight guards her. Checkmate!', 'Qf7#'] },
+          miss: 'There’s something better. Which of my pieces helps my queen? And can you take it?',
+        },
+      ],
+    },
+    {
+      part: 'own',
+      real: true,
+      fen: '2r2rk1/p2q1pp1/1p1bp2p/8/1n1QP3/1P4P1/PB1N1P1P/R4RK1 b - - 0 17',
+      turns: [
+        {
+          ask: 'You’re Black again. Your knight can jump to c2, and fork my queen and my rook. A dream! Do you play it?',
+          hint: 'It’s a good idea, but what do I want first? My queen isn’t alone on her line.',
+          hintDraw: 'gold b2, gold d4',
+          move: 'e5',
+          say: 'First my threat, then yours. Your pawn closes my line to g7, and it chases my queen.',
+          wrong: { Nc2: ['A beautiful fork, but I don’t have to save my queen. She takes on g7, and it’s checkmate.', 'Qxg7#'] },
+        },
+        { move: 'Qe3', say: 'My queen steps aside. What do you want now?' },
+        {
+          hint: 'Remember your dream.',
+          hintDraw: 'gold b4',
+          move: 'Nc2',
+          say: 'Now it works! My queen has to run, and then you take my rook. It was the right idea, one move too early.',
+          sayDraw: 'green c2e3, green c2a1',
+        },
+      ],
+    },
+    {
+      part: 'own',
+      real: true,
+      fen: '2kr3r/Qpp3pp/3q4/8/6n1/4B3/PPP2PPP/R4RK1 w - - 1 18',
+      turns: [
+        {
+          ask: 'The last one, and the hardest. I want checkmate on h2, that’s no secret. Can you do more than just stop me?',
+          hint: 'Think of answer five. A check is bigger than any threat.',
+          hintDraw: 'gold a7, gold c8',
+          move: 'Qa8+',
+          say: 'Check! My own plan has to wait.',
+          miss: 'You can do better than that. Do you have a check, so that I never get to h2?',
+        },
+        { move: 'Kd7', say: 'That was my only move.' },
+        {
+          hint: 'Find another check, one that also attacks a piece.',
+          hintDraw: 'gold d7, gold g4',
+          move: 'Qa4+',
+          say: 'Check again. And your queen looks along the whole row, at my knight.',
+          sayDraw: 'green a4d7, green a4g4',
+          miss: 'You had something better: a check that also attacks my knight.',
+        },
+        { move: 'Kc8', say: 'My king has to run once more.' },
+        {
+          hint: 'Which piece helped my queen to attack h2?',
+          hintDraw: 'gold g4',
+          move: 'Qxg4+',
+          say: 'My knight is gone, and my threat with it. You always knew what I wanted, and you were faster.',
+        },
+      ],
+    },
+  ],
+}

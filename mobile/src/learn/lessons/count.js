@@ -1,0 +1,318 @@
+export default {
+  id: 'count',
+  version: 2,
+  title: 'Count before you take',
+  about: 'Is that piece really free?',
+  icon: 'p',
+  topic: 'hanging',
+  miss: 'That doesn’t win anything. Count your attackers and my guards once more.',
+  remember: [
+    'You need more attackers than I have guards. Helpers behind others count too.',
+    'Start with your smallest piece, and let your queen come last.',
+    'When something moves, count again. On your side of the board too.',
+  ],
+  boards: [
+    {
+      part: 'see',
+      fen: '6k1/5ppp/4p3/3n4/8/1B6/5PPP/3R2K1 w - - 0 1',
+      turns: [
+        {
+          ask: 'My knight has a guard, the pawn on e6. But you have two attackers, your bishop and your rook. Two against one! Take with your bishop.',
+          draw: 'gold d5, red e6d5, gold d1d5, green b3d5',
+          move: 'Bxd5',
+          say: 'You have my knight…',
+        },
+        { move: 'exd5', say: '…and I have your bishop. But you’re not done yet.', sayDraw: 'green d1d5' },
+        {
+          ask: 'Take again, with your rook.',
+          move: 'Rxd5',
+          say: 'And I have no guard left. You gave a bishop, that’s 3 points. You got a knight and a pawn, that’s 4.',
+        },
+      ],
+    },
+    {
+      part: 'see',
+      fen: '6k1/5ppp/4p3/3n4/8/1B6/5PPP/3R2K1 w - - 0 1',
+      turns: [
+        {
+          ask: 'The same board again. But now let your rook go first, and watch what it costs.',
+          draw: 'gold d5, red e6d5, green d1d5',
+          move: 'Rxd5',
+          any: true,
+          say: 'You get my knight…',
+        },
+        { move: 'exd5', say: '…and I get your rook.', sayDraw: 'green b3d5' },
+        {
+          ask: 'Take back with your bishop.',
+          move: 'Bxd5',
+          say: 'You got 4 points again, but you paid 5 for them. So the order matters: your smallest piece goes first.',
+        },
+      ],
+    },
+    {
+      part: 'see',
+      fen: '3r2k1/5ppp/4p3/3n4/8/1B6/5PPP/3R2K1 w - - 0 1',
+      turns: [
+        {
+          ask: 'One thing is new here: my rook guards the knight too. Two against two. Take everything, and see how it ends.',
+          draw: 'gold d5, red e6d5, red d8d5, green b3d5',
+          move: 'Bxd5',
+          any: true,
+          say: 'A knight for you…',
+        },
+        { move: 'exd5', say: '…a bishop for me…', sayDraw: 'green d1d5' },
+        { move: 'Rxd5', any: true, say: '…a pawn for you…' },
+        {
+          move: 'Rxd5',
+          say: '…and a rook for me! You gave 8 points and got 4. Two against two is not enough, so count before you start.',
+        },
+      ],
+    },
+    {
+      part: 'see',
+      fen: '3r2k1/pp3ppp/8/3n4/8/8/3R1PPP/3R2K1 w - - 0 1',
+      turns: [
+        {
+          ask: 'My rook guards the knight, and your front rook attacks it. Behind it stands your second rook. Does that one count too? Find out!',
+          draw: 'gold d5, gold d1, red d8d5, green d2d5',
+          move: 'Rxd5',
+          say: 'A rook for a knight looks like a bad deal…',
+        },
+        { move: 'Rxd5', say: '…because I take it back. But now the line is open for your second rook.', sayDraw: 'green d1d5' },
+        {
+          ask: 'So take mine.',
+          move: 'Rxd5',
+          say: 'You gave one rook, and got a knight and a rook. A helper behind another piece on the same line counts too.',
+        },
+      ],
+    },
+    {
+      part: 'help',
+      fen: '6k1/pp3ppp/1q3n2/3b4/8/1PN4P/P4PP1/3Q2K1 w - - 0 1',
+      turns: [
+        {
+          ask: 'Your queen and your knight both attack my bishop, and only my knight guards it. Two against one. But who goes first?',
+          draw: 'gold d5, red f6d5',
+          hint: 'I will take back whatever takes first. Which of your two pieces costs less?',
+          hintDraw: 'gold d1, gold c3',
+          move: 'Nxd5',
+          say: 'Right, first the small one.',
+          wrong: { Qxd5: ['My knight takes your queen, and that’s 9 points gone. She has to wait until my guard is gone.', 'Nxd5'] },
+        },
+        { move: 'Nxd5', say: 'I take back. And now?' },
+        {
+          hint: 'That was my only guard.',
+          hintDraw: 'gold d5',
+          move: 'Qxd5',
+          say: 'Now she can’t be taken any more. One knight for two of my pieces!',
+        },
+      ],
+    },
+    {
+      part: 'help',
+      fen: '6k1/5ppp/1p1p4/b3r3/2N5/8/PP3PPP/5RK1 w - - 0 1',
+      turns: [
+        {
+          ask: 'Your knight can take my bishop or my rook, and a pawn guards each of them. One against one is a trade. Which trade is good for you?',
+          draw: 'gold a5, gold e5, red b6a5, red d6e5',
+          hint: 'Compare the prices. Your knight is worth 3 points. And my two pieces?',
+          hintDraw: 'gold a5, gold e5',
+          move: 'Nxe5',
+          say: 'The rook, of course.',
+          wrong: {
+            Nxa5: ['A knight for a bishop, that’s 3 for 3. Nobody wins anything. Can you get more for your knight?', 'bxa5'],
+            Nxd6: ['This pawn was free, but it’s only one point. You can win more than that.'],
+          },
+        },
+        { move: 'dxe5', say: 'I take back, but you gave 3 points and got 5. One against one is only good if your piece is the cheaper one.' },
+      ],
+    },
+    {
+      part: 'help',
+      fen: 'r4r1k/p5pp/1qp2p2/3pn3/8/5N2/PP1Q1PPP/3RR1K1 w - - 0 1',
+      turns: [
+        {
+          ask: 'You attack both yellow pieces twice, and I guard each of them once. But only one of them is worth it. Which one?',
+          draw: 'gold d5, gold e5, red c6d5, red f6e5',
+          hint: 'Which of your pieces would have to go first? Compare it with what you get.',
+          hintDraw: 'gold d2, gold d1, gold f3, gold e1',
+          move: 'Nxe5',
+          say: 'Good, a knight for a knight to begin with.',
+          wrong: {
+            Qxd5: ['Two attackers, but look at the price. You give a queen, and all you get is two pawns.', 'cxd5'],
+            Rxe5: ['The right piece, but the wrong order. Now you lose a rook for my knight.', 'fxe5'],
+          },
+        },
+        { move: 'fxe5', say: 'I take back. Is there more?' },
+        {
+          hint: 'You still have a second attacker.',
+          hintDraw: 'gold e5, gold e1',
+          move: 'Rxe5',
+          say: 'And a pawn for free. More attackers are not enough. Always count what you give, and what you get.',
+        },
+      ],
+    },
+    {
+      part: 'help',
+      fen: '3r2k1/pb1r1ppp/1p1p4/2p5/2P1P3/4BP2/PP1R2PP/3R2K1 w - - 0 1',
+      turns: [
+        {
+          ask: 'My pawn on d6 is stuck. Can you win it? Count your attackers and my guards, and look at who stands behind.',
+          draw: 'gold d6',
+          hint: 'Two rooks against two rooks. That’s not enough yet, so who can help them?',
+          hintDraw: 'gold d6, gold e3',
+          move: 'Bf4',
+          say: 'Three against two! I can’t bring a third guard in time, so this pawn is lost.',
+          sayDraw: 'green f4d6, green d2d6',
+          wrong: { Rxd6: ['Two against two. In the end you lose both rooks, and you only get one of mine and a pawn.', 'Rxd6'] },
+          miss: 'My pawn is still guarded twice, and you attack it twice. Bring one more attacker.',
+        },
+      ],
+    },
+    {
+      part: 'help',
+      me: 'w',
+      fen: '5rk1/ppn2pbp/2p3p1/8/3N4/4B3/PPP2PPP/1R4K1 b - - 0 1',
+      turns: [
+        { move: 'Rd8', say: 'Now I’m the one who counts. My rook joins my bishop, and both attack your knight. How many guards do you have?', sayDraw: 'gold d4' },
+        {
+          hint: 'Only your bishop guards it, so it’s two against one. Bring a guard, or move the knight away.',
+          hintDraw: 'gold d4, red d8d4, red g7d4',
+          move: 'c3',
+          say: 'Two against two, so I can’t win it any more. If I take first, your pawn takes back.',
+          sayDraw: 'green c3d4, green e3d4',
+          safe: 'Good, now I can’t win your knight any more. A pawn on c3 would also do it, as a second guard.',
+          miss: 'I still attack your knight twice, and you guard it once. Next I take it.',
+        },
+      ],
+    },
+    {
+      part: 'own',
+      real: true,
+      me: 'w',
+      fen: 'r1bq1rk1/p1p2ppp/5n2/1np1N3/4P3/5Q2/PPPP1PPP/R1B1R1K1 b - - 1 11',
+      turns: [
+        { move: 'Bg4', say: 'Now real games, and you’re on your own. My bishop attacks your queen, and my knight guards it. Does she have to run?' },
+        {
+          hint: 'Don’t run yet. How many of your pieces attack my bishop?',
+          hintDraw: 'gold g4',
+          move: 'Nxg4',
+          say: 'She doesn’t. You had two attackers, and I had one guard.',
+          wrong: {
+            Qxg4: ['My knight takes your queen. You had the right idea, but she has to come last.', 'Nxg4'],
+            Qg3: ['You ran away from a bishop you could have won. Now my knight joins the attack.', 'Nd4'],
+          },
+        },
+        { move: 'Nxg4', say: 'I take back. Go on.' },
+        {
+          hint: 'My guard is standing on g4 now. Who guards him?',
+          hintDraw: 'gold g4',
+          move: 'Qxg4',
+          say: 'Two of my pieces for one of yours. The one in danger was my bishop, not your queen.',
+        },
+      ],
+    },
+    {
+      part: 'own',
+      real: true,
+      me: 'w',
+      fen: '3r2k1/5p1p/5bp1/Rq1r4/1P1p4/1Q1R3P/1B3PP1/6K1 b - - 6 42',
+      turns: [
+        { move: 'Qb6', say: 'Your rook attacked my queen, so she moves away. Did I forget anything?' },
+        {
+          hint: 'My queen was a guard too. Which piece did she leave behind?',
+          hintDraw: 'gold d5',
+          move: 'Rxd5',
+          say: 'Yes, I did. My rook had two guards, and now it has only one.',
+          wrong: { Qxd5: ['You get two rooks for your queen. But if your rook goes first, you get them much cheaper.', 'Rxd5'] },
+        },
+        { move: 'Rxd5', say: 'My other rook takes back.' },
+        {
+          hint: 'Your second attacker is still waiting.',
+          hintDraw: 'gold b3',
+          move: 'Qxd5',
+          say: 'One rook for two. It was two against two, until I moved my queen away. So count again after every move.',
+        },
+      ],
+    },
+    {
+      part: 'own',
+      real: true,
+      me: 'b',
+      fen: 'r2q1rk1/ppp1b1p1/2n1p2p/4p3/3pPn2/P2P1NB1/1PP1NPPP/R2Q1RK1 w - - 4 14',
+      turns: [
+        { move: 'Nxf4', say: 'You have the black pieces now. My knight takes yours, and my bishop is behind it. Did I count right?' },
+        {
+          hint: 'Two of your pieces can take back. Who goes first?',
+          hintDraw: 'gold e5, gold f8',
+          move: 'exf4',
+          say: 'The pawn, of course. The smallest one also goes first when you take back.',
+          wrong: { Rxf4: ['My bishop takes your rook. You can take back with your pawn, but you gave the bigger piece first.', 'Bxf4'] },
+        },
+        { move: 'Bxf4', say: 'I take your pawn. Your turn.' },
+        {
+          hint: 'You still have a second guard.',
+          hintDraw: 'gold f8',
+          move: 'Rxf4',
+          say: 'I had two attackers, but you had two guards. I gave a knight and a bishop, for a knight and a pawn. Bad counting!',
+        },
+      ],
+    },
+    {
+      part: 'own',
+      real: true,
+      me: 'w',
+      fen: '2r2rk1/3nbpp1/1q2p2p/1PppP3/Pn1P4/BP3N1P/3Q1PP1/R4RK1 b - - 0 19',
+      turns: [
+        { move: 'cxd4', say: 'I take your pawn. Your knight could take back. Or do you see something better?' },
+        {
+          hint: 'My pawn came from c5. What was it guarding there?',
+          hintDraw: 'gold b4',
+          move: 'Bxb4',
+          say: 'You saw it. My pawn was the best guard my knight had, and I moved it away.',
+          wrong: {
+            Nxd4: ['You get your pawn back. But now my queen guards my knight, and your big chance is gone.', 'Qa5'],
+            Qxb4: ['The right knight, but the wrong piece. My bishop takes your queen.', 'Bxb4'],
+          },
+        },
+        { move: 'Bxb4', say: 'I take back.' },
+        {
+          hint: 'I had one guard. You had two attackers.',
+          hintDraw: 'gold b4',
+          move: 'Qxb4',
+          say: 'And you’re a piece ahead. Don’t only look at what I take. Look at what I leave behind.',
+        },
+      ],
+    },
+    {
+      part: 'own',
+      real: true,
+      me: 'b',
+      fen: '4rrk1/5ppp/3B4/1p1P3q/p2nP1b1/P2P1N2/1P2QPB1/1R3RK1 w - - 1 27',
+      turns: [
+        { move: 'Qe3', say: 'The last one, and the hardest. My queen runs from your knight, and attacks it. What do you do?' },
+        {
+          hint: 'Count everybody who attacks my knight on f3. One of them is hiding behind another.',
+          hintDraw: 'gold f3',
+          move: 'Nxf3+',
+          say: 'You counted well. Three attackers, against two guards!',
+          wrong: { Bxf3: ['Your bishop and your knight cost the same. But your knight was in danger, and now my queen takes it.', 'Qxd4'] },
+        },
+        { move: 'Bxf3', say: 'My bishop takes back.' },
+        {
+          hint: 'Keep going. I have one guard left, and you have two attackers.',
+          hintDraw: 'gold f3',
+          move: 'Bxf3',
+          say: 'And there goes my bishop.',
+        },
+        { move: 'Qxf3', say: 'Now my queen takes back. She’s my last guard. Was that a good idea?' },
+        {
+          hint: 'Who was standing behind your bishop all the time?',
+          hintDraw: 'gold h5',
+          move: 'Qxf3',
+          say: 'It wasn’t! Your queen was hiding behind your bishop. Three against two, counted to the very end.',
+        },
+      ],
+    },
+  ],
+}
