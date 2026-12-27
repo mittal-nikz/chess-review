@@ -140,8 +140,12 @@ def square(name):
 LINE = r'^\S+, ([+-]?[\d.]+|[+-]M\d+)$'
 
 
-def lines_shown():
-    return [v for node in nodes() for v in labels(node) if re.search(LINE, v)]
+def check_lines(where, count):
+    """Once the engine has finished looking: `count` lines, each with another move."""
+    time.sleep(9)
+    shown = [v for node in nodes() for v in labels(node) if re.search(LINE, v)]
+    moves = {v.split(',')[0] for v in shown}
+    note(f'{where}: {shown} {"worked" if len(shown) == len(moves) == count else "FAILED"}')
 
 
 def paste(text):
@@ -236,13 +240,11 @@ for name in ('07-flipped', '07-flipped-back'):
 hold(wait(r'^Previous move$'))
 tap(wait(r'^Show the best moves$'))
 wait(LINE)
-time.sleep(3)
+check_lines('Lines in the review', 3)
 shot('07-lines')
-note(f'Lines in the review: {lines_shown()}')
 tap(wait(r'^Show 5 lines$'))
-time.sleep(4)
+check_lines('Five lines', 5)
 shot('07-five-lines')
-note(f'Five lines: {"worked" if len(lines_shown()) == 5 else "FAILED"}')
 tap(wait(r'^Show 3 lines$'))
 tap(wait(r'^Hide the best moves$'))
 (ax, ay), (bx, by) = square('e2'), square('e4')
@@ -300,7 +302,7 @@ note(f'Saved review reopened: {screen_text()[:200]}')
 back()
 tap(wait(r'^Free board$'))
 wait(LINE)
-time.sleep(2)
+check_lines('Lines on the free board', 3)
 shot('19-free')
 tap(wait(LINE))
 time.sleep(3)
@@ -356,7 +358,7 @@ for name in ('Classic', 'Night', 'Fresh'):
     back()
     tap(wait(r'^Free board$'))
     wait(LINE)
-    time.sleep(3)
+    check_lines(f'Lines in {name}', 3)
     shot(f'21-{name.lower()}-free')
     back()
 note('All looks: worked')

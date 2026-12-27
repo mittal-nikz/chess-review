@@ -24,8 +24,9 @@ function parseInfoLine(line) {
   return info
 }
 
+const isLine = (line) => line.startsWith('info depth') && line.includes(' pv ')
 // "upperbound"/"lowerbound" lines are not exact scores.
-const isExact = (line) => line.startsWith('info depth') && line.includes(' pv ') && !line.includes('bound')
+const isExact = (line) => isLine(line) && !line.includes('bound')
 
 // The engine scores for the side to move; flip so positive means White.
 function toWhitePerspective(fen, { cp = null, mate = null }) {
@@ -132,9 +133,13 @@ export class UciEngine {
   // Looks for the `count` best moves, and calls `onLines` with them, best first,
   // each time it has looked one move deeper. It goes on for `movetime` ms or
   // until stop(). `done` resolves when the engine is free again.
+  //
+  // They come one after another, 1 to `count`. When the time is up halfway, some
+  // are from the round before, and one may not be exact. Such a set is left out
+  // as a whole: patched up with older lines, a move could be in it twice.
   study(fen, { count, movetime }, onLines) {
     let state = 'waiting'
-    const lines = []
+    let lines = []
     const run = async () => {
       await this.ready
       if (state === 'stopped') return
@@ -143,11 +148,11 @@ export class UciEngine {
         [`setoption name MultiPV value ${count}`, `position fen ${fen}`, `go movetime ${movetime}`],
         (line) => {
           if (line.startsWith('bestmove')) return true
-          if (state !== 'searching' || !isExact(line)) return undefined
+          if (state !== 'searching' || !isLine(line)) return undefined
           const { depth, place, pv, ...score } = parseInfoLine(line)
-          lines[place - 1] = { depth, ...toWhitePerspective(fen, score), bestMove: pv[0], pv }
-          // They come one after another, so the last one completes the set.
-          if (place === count) onLines(lines.slice())
+          if (place === 1) lines = []
+          if (isExact(line)) lines.push({ depth, ...toWhitePerspective(fen, score), bestMove: pv[0], pv })
+          if (place === count && lines.length === count && lines.every((l) => l.depth === depth)) onLines(lines)
           return undefined
         },
         movetime + STOP_GRACE_MS,
