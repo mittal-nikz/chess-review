@@ -17,10 +17,11 @@ export const PrevIcon = stroke('M15 5l-7 7 7 7')
 export const NextIcon = stroke('M9 5l7 7-7 7')
 export const RefreshIcon = stroke('M20 11a8 8 0 1 0-2.3 5.6M20 5v6h-6')
 export const FlipIcon = stroke('M7 4v16M7 4L3.5 7.5M7 4l3.5 3.5M17 20V4M17 20l-3.5-3.5M17 20l3.5-3.5')
-export const SwitchIcon = stroke('M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M15 8l4 4-4 4M19 12H9')
 export const SoundOnIcon = stroke('M4 10v4h3l5 4V6l-5 4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11')
 export const SoundOffIcon = stroke('M4 10v4h3l5 4V6l-5 4zM16 10l5 5M21 10l-5 5')
 
+export const DownIcon = stroke('M6 9.5l6 6 6-6')
+export const PlusIcon = stroke('M12 5v14M5 12h14')
 export const RemoveIcon = stroke('M6 6l12 12M18 6L6 18')
 export const SearchIcon = stroke('M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.3 15.3L20 20')
 

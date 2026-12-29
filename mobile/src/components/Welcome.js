@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { KeyboardAvoidingView, StyleSheet, TextInput, View } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -6,23 +5,20 @@ import Coach from './Coach'
 import Press from './Press'
 import { Gradient } from './Sky'
 import Text from './Text'
-import { useUser } from '../state'
+import { useSignIn } from '../useSignIn'
 import { fontFor } from '../fonts'
 import { colors, look, round } from '../theme'
 
 export default function Welcome() {
-  const { setUsername } = useUser()
-  const [value, setValue] = useState('')
+  const { value, setValue, ready, checking, problem, submit } = useSignIn()
   const insets = useSafeAreaInsets()
-  const name = value.trim()
-  const submit = () => name && setUsername(name)
 
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
       <Gradient id="welcome" stops={colors.sky} />
       <KeyboardAvoidingView behavior="padding" style={[styles.middle, { paddingTop: insets.top }]}>
-        <Coach size={92} mood="happy" beat={Boolean(name)} />
+        <Coach size={92} mood="happy" beat={ready} />
         <Text style={styles.title}>Chess Review</Text>
         <Text style={styles.subtitle}>Review as many of your chess.com games as you like.</Text>
         <TextInput
@@ -36,10 +32,10 @@ export default function Welcome() {
           autoCorrect={false}
           returnKeyType="go"
         />
-        <Press style={[styles.button, !name && styles.waiting]} disabled={!name} onPress={submit} accessibilityRole="button">
-          <Text style={styles.buttonText}>Show my games</Text>
+        <Press style={[styles.button, !ready && styles.waiting]} disabled={!ready} onPress={submit} accessibilityRole="button">
+          <Text style={styles.buttonText}>{checking ? 'One moment…' : 'Show my games'}</Text>
         </Press>
-        <Text style={styles.note}>No password needed. Only your public games are read.</Text>
+        <Text style={styles.note}>{problem ?? 'No password needed. Only your public games are read.'}</Text>
       </KeyboardAvoidingView>
     </View>
   )

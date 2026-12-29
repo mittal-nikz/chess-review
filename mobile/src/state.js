@@ -6,7 +6,7 @@ import { collectUses } from './learn/points'
 import { entriesFor } from './progress'
 import { reviewPositions } from './review'
 import { reviewStats } from './stats'
-import { loadReview, loadUsername, saveReview, saveSummary, saveUsername, setOwner } from './storage'
+import { loadPlayers, loadReview, loadUsername, savePlayers, saveReview, saveSummary, saveUsername, setOwner } from './storage'
 
 const UserContext = createContext(null)
 const GamesContext = createContext(null)
@@ -20,21 +20,59 @@ export const useGames = () => useContext(GamesContext)
 export const useReview = () => useContext(ReviewContext)
 export const useSetGame = () => useContext(OpenGameContext)
 
+const same = (a, b) => a.toLowerCase() === b.toLowerCase()
+
+// Who is signed in, and everyone else who uses the app on this phone.
 export function UserProvider({ children }) {
   // undefined while loading, '' when nobody is signed in.
   const [username, setName] = useState(undefined)
+  const [players, setPlayers] = useState([])
+  const list = useRef(players)
+
+  const actions = useMemo(() => {
+    const keep = (next) => {
+      list.current = next
+      setPlayers(next)
+      savePlayers(next)
+    }
+    const signIn = (name) => {
+      setOwner(name)
+      setName(name)
+      saveUsername(name || null)
+    }
+    return {
+      // Signs in, and remembers a new name.
+      signIn: (name) => {
+        const known = list.current.find((p) => same(p.name, name))
+        if (!known) keep([...list.current, { name }])
+        signIn(known?.name ?? name)
+      },
+      // Takes a name off the list. What they learned stays, for if they return.
+      removePlayer: (name, isSignedIn) => {
+        const rest = list.current.filter((p) => p.name !== name)
+        keep(rest)
+        if (isSignedIn) signIn(rest[0]?.name ?? '')
+      },
+      // Their picture and rating, to show in the list.
+      describePlayer: (name, facts) => {
+        const now = list.current.find((p) => p.name === name)
+        if (!now || Object.entries(facts).every(([key, value]) => now[key] === value)) return
+        keep(list.current.map((p) => (p === now ? { ...p, ...facts } : p)))
+      },
+    }
+  }, [])
+
   useEffect(() => {
-    loadUsername().then((name) => {
+    Promise.all([loadUsername(), loadPlayers()]).then(([name, saved]) => {
+      // Before there was a list, there was only the one name.
+      list.current = saved ?? (name ? [{ name }] : [])
+      setPlayers(list.current)
       setOwner(name)
       setName(name ?? '')
     })
   }, [])
-  const setUsername = useCallback((name) => {
-    setOwner(name)
-    setName(name)
-    saveUsername(name || null)
-  }, [])
-  const value = useMemo(() => ({ username, setUsername }), [username, setUsername])
+
+  const value = useMemo(() => ({ username, players, ...actions }), [username, players, actions])
   return <UserContext.Provider value={value}>{children}</UserContext.Provider>
 }
 
@@ -45,11 +83,16 @@ export function GamesProvider({ children }) {
   const { username } = useUser()
   const [data, setData] = useState(NOTHING)
   const wanted = useRef(null)
+  // Everyone's games since the app was opened, so switching back is instant.
+  const seen = useRef({}).current
 
   const reload = useCallback(async () => {
     const name = wanted.current
     if (!name) return
-    const put = (part) => wanted.current === name && setData((now) => ({ ...now, ...part }))
+    const put = (part) => {
+      seen[name] = { ...NOTHING, ...seen[name], ...part, name }
+      if (wanted.current === name) setData(seen[name])
+    }
     // The screens work without these two, so they don't hold up the games.
     getPlayerStats(name).then((stats) => stats && put({ stats }))
     getPlayerProfile(name).then((profile) => put({ profile }))
@@ -67,12 +110,14 @@ export function GamesProvider({ children }) {
 
   useEffect(() => {
     wanted.current = username || null
-    setData(NOTHING)
+    setData(seen[username] ? { ...seen[username], error: null } : NOTHING)
     reload()
   }, [username, reload])
 
-  const entries = useMemo(() => entriesFor(data.games ?? [], username ?? ''), [data.games, username])
-  const value = { ...data, entries, loading: !data.games && !data.error, reload }
+  // Just after switching, this is still about the player before.
+  const mine = data.name === username ? data : NOTHING
+  const entries = useMemo(() => entriesFor(mine.games ?? [], username ?? ''), [mine.games, username])
+  const value = { ...mine, entries, loading: !mine.games && !mine.error, reload }
   return <GamesContext.Provider value={value}>{children}</GamesContext.Provider>
 }
 

@@ -24,6 +24,10 @@ async function write(key, value) {
 
 export const loadUsername = () => read(USERNAME)
 export const saveUsername = (name) => write(USERNAME, name)
+// Everyone who uses the app on this phone: [{ name, avatar, rating }], the last
+// two as they were when last seen.
+export const loadPlayers = () => read('players')
+export const savePlayers = (players) => write('players', players)
 
 export const loadLook = () => read('look')
 export const saveLook = (id) => write('look', id)
@@ -48,11 +52,13 @@ export const saveReview = (url, evals) =>
   )
 
 // Learning belongs to whoever is signed in, so two people can share a phone.
+// Work that goes on for a while says whose it is, as they may switch meanwhile.
 let owner = ''
 export const setOwner = (name) => {
   owner = (name ?? '').toLowerCase()
 }
-const own = (key) => `${key}:${owner}`
+export const currentOwner = () => owner
+const own = (key, name = owner) => `${key}:${name.toLowerCase()}`
 
 // Which lessons are done, and the positions waiting to be practised.
 export const loadLessons = async () => (await read(own('lessons'))) ?? {}
@@ -60,11 +66,11 @@ export const saveLessons = (lessons) => write(own('lessons'), lessons)
 // Where you are in the lessons you haven't finished: { id: { at, results } }.
 export const loadPlaces = async () => (await read(own('places'))) ?? {}
 export const savePlaces = (places) => write(own('places'), places)
-export const loadCards = async () => (await read(own('cards'))) ?? { cards: {}, games: {} }
-export const saveCards = (cards) => write(own('cards'), cards)
+export const loadCards = async (name) => (await read(own('cards', name))) ?? { cards: {}, games: {} }
+export const saveCards = (cards, name) => write(own('cards', name), cards)
 // The ideas you used in each reviewed game: { url: { at, ids } }.
-export const loadUses = async () => (await read(own('uses'))) ?? {}
-export const saveUses = (uses) => write(own('uses'), uses)
+export const loadUses = async (name) => (await read(own('uses', name))) ?? {}
+export const saveUses = (uses, name) => write(own('uses', name), uses)
 // Endless puzzles: { rating, count, seen }.
 export const loadPuzzles = () => read(own('puzzles'))
 export const savePuzzles = (puzzles) => write(own('puzzles'), puzzles)

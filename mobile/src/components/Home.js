@@ -1,6 +1,6 @@
 // The first screen: your rating over time, how you're doing, and your latest
 // games.
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
@@ -8,7 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Avatar from './Avatar'
 import Button from './Button'
 import GameRow from './GameRow'
-import { LookIcon, SwitchIcon } from './Icons'
+import { DownIcon, LookIcon } from './Icons'
+import Players from './Players'
 import Press from './Press'
 import { Dot, Gradient, SkyCurve } from './Sky'
 import Text from './Text'
@@ -24,6 +25,7 @@ import { colors, round } from '../theme'
 const SHOWN = 6
 const GRAPH = 190
 const OVERLAP = 28
+const HEADER = 58
 
 function Rating({ rating }) {
   const { width } = useWindowDimensions()
@@ -96,13 +98,22 @@ function Figures({ entries, average }) {
 export default function Home({ username }) {
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const { setUsername } = useUser()
+  const { players, describePlayer } = useUser()
   const { entries, stats, profile, loading, error, reload } = useGames()
   const summaries = useSummaries()
   const openGame = useOpenGame()
   const refresh = useRefresh()
   const waiting = summary(useLearning().cards).ready
   const rating = useMemo(() => ratingSummary(entries, stats), [entries, stats])
+  const [choosing, setChoosing] = useState(false)
+  const avatar = profile?.avatar ?? players.find((p) => p.name === username)?.avatar
+
+  useEffect(() => {
+    describePlayer(username, {
+      ...(profile?.avatar && { avatar: profile.avatar }),
+      ...(rating && { rating: `${capitalize(rating.timeClass)} ${rating.current}` }),
+    })
+  }, [username, profile, rating])
 
   // These don't need your games, or the internet.
   const more = (
@@ -124,15 +135,15 @@ export default function Home({ username }) {
         <View style={{ paddingTop: insets.top }}>
           <Gradient id="homeSky" stops={colors.sky} />
           <View style={styles.header}>
-            <Avatar name={username} url={profile?.avatar} size={38} radius={19} />
-            <Text style={styles.name} numberOfLines={1}>
-              {username}
-            </Text>
+            <Press style={styles.who} onPress={() => setChoosing(true)} accessibilityRole="button" accessibilityLabel={`${username}, switch player`}>
+              <Avatar name={username} url={avatar} size={38} radius={19} />
+              <Text style={styles.name} numberOfLines={1}>
+                {username}
+              </Text>
+              <DownIcon size={18} color={colors.onSky} />
+            </Press>
             <Press style={styles.icon} onPress={() => router.push('/looks')} accessibilityLabel="Choose a look">
               <LookIcon size={22} color={colors.onSky} />
-            </Press>
-            <Press style={styles.icon} onPress={() => setUsername('')} accessibilityLabel="Switch account">
-              <SwitchIcon size={22} color={colors.onSky} />
             </Press>
           </View>
           {rating ? <Rating rating={rating} /> : <View style={styles.noRating} />}
@@ -176,6 +187,7 @@ export default function Home({ username }) {
           {!loading && entries.length === 0 && more}
         </View>
       </ScrollView>
+      {choosing && <Players top={insets.top + HEADER} onClose={() => setChoosing(false)} />}
     </View>
   )
 }
@@ -183,8 +195,9 @@ export default function Home({ username }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { flexGrow: 1 },
-  header: { height: 58, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 24, paddingRight: 14 },
-  name: { flex: 1, color: colors.onSky, fontSize: 17, fontWeight: 500 },
+  header: { height: HEADER, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingLeft: 24, paddingRight: 14 },
+  who: { flexShrink: 1, height: 48, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  name: { flexShrink: 1, color: colors.onSky, fontSize: 17, fontWeight: 500 },
   icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   rating: { paddingHorizontal: 26, paddingTop: 10 },
   noRating: { height: 150 },

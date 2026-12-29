@@ -9,7 +9,7 @@ export { explainMove } from '../../client/src/explain'
 export { parseMoves, fenAtPly, applyMoves, sanForUci, terminalEval } from '../../client/src/pgnUtil'
 export { evalToWinPercent } from '../../client/src/winPercent'
 export { outcomeFor, sideFor } from '../../client/src/chessResult'
-export { getRecentGames, getPlayerProfile, getPlayerStats } from '../../client/src/chesscomApi'
+export { getRecentGames, getPlayerProfile, getPlayerStats, playerExists } from '../../client/src/chesscomApi'
 
 // The same categories, in colours that suit the app: teals for good moves,
 // warm ones for bad moves.

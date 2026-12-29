@@ -26,6 +26,17 @@ export async function getPlayerProfile(username) {
   }
 }
 
+// False only when chess.com says there's no such player, so nobody is turned away
+// for being offline.
+export async function playerExists(username) {
+  try {
+    await chessComFetch(`https://api.chess.com/pub/player/${encodeURIComponent(username)}`)
+    return true
+  } catch (err) {
+    return err.status !== 404
+  }
+}
+
 // Current and best rating per time control, or null if unavailable.
 export async function getPlayerStats(username) {
   try {

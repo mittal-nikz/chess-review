@@ -3,7 +3,7 @@
 // a wrong one brings it back tomorrow.
 import { explainMistake } from './why'
 import { chanceFor, sideFor } from '../shared'
-import { loadCards, saveCards } from '../storage'
+import { currentOwner, loadCards, saveCards } from '../storage'
 import { reviewStats } from '../stats'
 
 const DAY = 86400000
@@ -16,10 +16,10 @@ const KEEP = 400
 
 // Changes are made one after the other, so none is lost.
 let line = Promise.resolve()
-const change = (edit) => {
+const change = (edit, name = currentOwner()) => {
   line = line.then(async () => {
-    const next = edit(await loadCards())
-    if (next) await saveCards(next)
+    const next = edit(await loadCards(name))
+    if (next) await saveCards(next, name)
   })
   return line
 }
@@ -72,7 +72,7 @@ export function collect(game, username, moves, evals) {
     if (now.games[game.url]) return null
     const fresh = Object.fromEntries(mistakesIn(game, side, moves, evals).map((card) => [card.id, card]))
     return { cards: trimmed({ ...fresh, ...now.cards }), games: { ...now.games, [game.url]: 1 } }
-  })
+  }, username)
 }
 
 const graded = (card, right, now) => {

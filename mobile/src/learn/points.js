@@ -20,7 +20,7 @@ export function collectUses(game, username, moves, evals) {
   const side = sideFor(game, username)
   if (!side || evals.some((e) => !e)) return line
   line = line.then(async () => {
-    if ((await loadUses())[game.url]) return
+    if ((await loadUses(username))[game.url]) return
     // Let the review finish its own movements first.
     await new Promise((resolve) => setTimeout(resolve, CALM_MS))
     const found = new Set()
@@ -29,8 +29,8 @@ export function collectUses(game, username, moves, evals) {
       for (const id of usesOf(move, evals[i], evals[i + 1])) found.add(id)
       await pause()
     }
-    const all = Object.entries({ ...(await loadUses()), [game.url]: { at: game.endTime * 1000, ids: [...found] } })
-    await saveUses(Object.fromEntries(all.sort(([, a], [, b]) => b.at - a.at).slice(0, KEEP)))
+    const all = Object.entries({ ...(await loadUses(username)), [game.url]: { at: game.endTime * 1000, ids: [...found] } })
+    await saveUses(Object.fromEntries(all.sort(([, a], [, b]) => b.at - a.at).slice(0, KEEP)), username)
   })
   return line
 }
