@@ -52,12 +52,12 @@ export function stepFor({ fen, moves }) {
   let now = `${fen} 0 1`
   const line = moves.split(' ').map((uci) => {
     const made = play(now, uci)
-    const said = { san: made.move.san, before: now, uci }
+    const said = { san: made.move.san, before: now, uci, move: made.move }
     now = made.chess.fen()
     return said
   })
   const mate = line.at(-1).san.endsWith('#')
-  const good = whyGood(line[1].before, line[1].uci)
+  const good = whyGood(line[1].before, line[1].uci, true, [line[0].move])
   return {
     kind: 'do',
     me: fen.split(' ')[1] === 'w' ? 'b' : 'w',

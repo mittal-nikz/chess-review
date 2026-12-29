@@ -17,6 +17,7 @@ import {
 import Button from '../src/components/Button'
 import { EyeIcon, EyeOffIcon, FlipIcon, NextIcon, PrevIcon, SoundOffIcon, SoundOnIcon } from '../src/components/Icons'
 import { Lines, LINES_BAR, LinesBar, linesHeight } from '../src/components/Lines'
+import Side, { SIDE_HEIGHT } from '../src/components/Side'
 import { Gradient } from '../src/components/Sky'
 import TopBar from '../src/components/TopBar'
 import { moveFeedback, slideFeedback, useSoundSetting } from '../src/feedback'
@@ -24,6 +25,7 @@ import { commentOn, joined } from '../src/learn/comment'
 import { openingOf } from '../src/learn/openings'
 import { introduce, openingStory } from '../src/learn/openingStory'
 import { useJudge } from '../src/learn/useJudge'
+import { leadIn, takenIn } from '../src/material'
 import {
   applyMoves,
   chancesFor,
@@ -281,6 +283,7 @@ function Review() {
         after: evals[at],
         mine: isMine(move),
         secret: Boolean(mySide) && isMine(move) && TO_SOLVE.has(category),
+        played: moves.slice(0, at - 1),
       }),
       news && text,
       IMPERFECT.has(category) ? ROOM_WITH_LINK : ROOM
@@ -298,7 +301,14 @@ function Review() {
     () => {
       if (!triedClass) return null
       const opening = openingOf(tried.after)
-      const comment = commentOn({ move: tried, category: triedClass.category, before: triedBefore, after: triedAfter, mine: isMine(tried) })
+      const comment = commentOn({
+        move: tried,
+        category: triedClass.category,
+        before: triedBefore,
+        after: triedAfter,
+        mine: isMine(tried),
+        played: [...moves.slice(0, ply), ...line.slice(0, -1)],
+      })
       return joined(comment, opening && introduce(opening, openingOf(tried.before)), ROOM)
     },
     [triedClass]
@@ -323,12 +333,29 @@ function Review() {
     chance.current = pov === 'white' ? white : 100 - white
   }
   const width = area ? area.width - MARGIN * 2 : 0
-  const above = LINES_BAR + (linesShown ? linesHeight(count) : WORDS_HEIGHT)
-  const below = NOTATION_HEIGHT + (linesShown ? REMARK_HEIGHT : GRAPH_HEIGHT)
+  const above = LINES_BAR + (linesShown ? linesHeight(count) : WORDS_HEIGHT) + SIDE_HEIGHT
+  const below = SIDE_HEIGHT + NOTATION_HEIGHT + (linesShown ? REMARK_HEIGHT : GRAPH_HEIGHT)
   const boardSize = area ? Math.min(width, area.height - above - below) : 0
 
   const atEnd = ply === total && !exploring
   const shownMoves = useMemo(() => (exploring ? [...moves.slice(0, ply), ...line] : moves), [moves, line, ply])
+  const effect = exploring ? (mated ? 'mate' : null) : showingBetter || leading || sliding ? null : effectAt(ply)
+  // What each player has taken so far, in the position shown.
+  const taken = useMemo(
+    () => takenIn(exploring ? shownMoves : moves.slice(0, showingBetter || leading ? ply - 1 : ply)),
+    [shownMoves, exploring, showingBetter, leading, ply]
+  )
+  const ahead = useMemo(() => leadIn(displayFen), [displayFen])
+  const side = (color) => (
+    <Side
+      name={(color === 'white' ? game.white : game.black).username}
+      color={color[0]}
+      taken={taken[color[0]]}
+      lead={color === 'white' ? ahead : -ahead}
+      width={boardSize}
+      lands={LANDS_AT[effect]}
+    />
+  )
   // These keep the same handlers between moves, so stepping through the game
   // doesn't redraw them.
   const act = useRef({})
@@ -391,6 +418,7 @@ function Review() {
               <LinesBar evaluation={evaluation} chance={chance.current} width={width} shown={linesShown} count={count} onToggle={onToggle} onCount={onCount} />
               {linesShown && <Lines fen={displayFen} lines={lines} over={over} count={count} width={width} onPlay={onPlay} />}
             </View>
+            {side(orientation === 'white' ? 'black' : 'white')}
             <Board
               fen={displayFen}
               width={boardSize}
@@ -399,15 +427,14 @@ function Review() {
               landing={lastMove?.to}
               targets={targets}
               arrow={pointed && pointed !== '(none)' ? { from: pointed.slice(0, 2), to: pointed.slice(2, 4) } : null}
-              effect={
-                exploring ? (mated ? 'mate' : null) : showingBetter || leading || sliding ? null : effectAt(ply)
-              }
+              effect={effect}
               mated={mated}
               badge={lastClass && lastMove ? { square: lastMove.to, category: lastClass.category } : null}
               canDrag={movable}
               onSquarePress={pressSquare}
               onDrop={playMove}
             />
+            {side(orientation)}
             {linesShown && verdict}
             <View style={[{ width }, !linesShown && styles.below]}>
               {!linesShown && <Slider values={values} ply={ply} classifications={classifications} width={width} onScrub={onScrub} />}

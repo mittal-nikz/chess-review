@@ -5,6 +5,7 @@
 //   corner  how round corners are, instead of each part's own
 //   paper   a touch of old paper over everything
 //   kinds   other colours for the kinds of moves
+//   beside  the pieces' colours next to the board, where the page is too dark
 export const LOOKS = {
   teal: {
     name: 'Fresh',
@@ -74,6 +75,7 @@ export const LOOKS = {
     about: 'Dark and easy on the eyes',
     dark: true,
     pieces: { white: '#ffffff', dark: '#14181d', edge: '#3a444f', light: '#c9d3dc' },
+    beside: { white: '#ffffff', dark: '#14181d', edge: '#7d8b99', light: '#14181d' },
     kinds: { best: '#3fb0a5', excellent: '#6cc3b4', good: '#9ccfc4', book: '#c0a67f' },
     colors: {
       sky: ['#0b0d11', '#141920', '#1e2630', '#2b3643'],

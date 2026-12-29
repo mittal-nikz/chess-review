@@ -13,6 +13,7 @@ import { Lines, LINES_BAR, LinesBar, linesHeight } from '../src/components/Lines
 import MoveRow, { ROW_HEIGHT } from '../src/components/MoveRow'
 import PasteGame from '../src/components/PasteGame'
 import PlacePieces from '../src/components/PlacePieces'
+import Side, { SIDE_HEIGHT } from '../src/components/Side'
 import { Gradient } from '../src/components/Sky'
 import Text from '../src/components/Text'
 import TopBar from '../src/components/TopBar'
@@ -22,6 +23,7 @@ import { START } from '../src/learn/lessons/setup'
 import { openingOf } from '../src/learn/openings'
 import { openingStory } from '../src/learn/openingStory'
 import { useJudge } from '../src/learn/useJudge'
+import { leadIn, takenIn } from '../src/material'
 import { applyMoves, classifyMove, evalToWinPercent } from '../src/shared'
 import { canMove, targetsOf, tintOf } from '../src/squares'
 import { barStyle, colors } from '../src/theme'
@@ -42,11 +44,12 @@ let last = FRESH
 
 // The kind of each move and the coach's words about it, worked out once, as
 // soon as the engine has seen the positions before and after it.
-function useGrades({ move, ply, book, before, after }) {
+function useGrades({ moves, ply, book, before, after }) {
   const look = useJudge()
   const judged = useRef({}).current
   const grades = useRef({}).current
   const [, redraw] = useState(0)
+  const move = moves[ply - 1]
   const prior = move && (before ?? judged[move.before])
   const missing = Boolean(move) && !prior
   useEffect(() => {
@@ -66,7 +69,7 @@ function useGrades({ move, ply, book, before, after }) {
   const key = `${move.before} ${move.san}`
   if (!grades[key] && prior && after) {
     const { category } = classifyMove({ move, ply, book, evalBefore: prior, evalAfter: after })
-    grades[key] = { category, text: commentOn({ move, category, before: prior, after, mine: null }) }
+    grades[key] = { category, text: commentOn({ move, category, before: prior, after, mine: null, played: moves.slice(0, ply - 1) }) }
   }
   return grades[key] ?? null
 }
@@ -114,7 +117,7 @@ export default function FreeBoard() {
   }, [moves, ply])
   const earlier = move && known(move.before)
   const grade = useGrades({
-    move,
+    moves,
     ply,
     book: Boolean(story?.[ply - 1]?.book),
     before: earlier?.settled ? earlier.lines[0] : null,
@@ -186,8 +189,13 @@ export default function FreeBoard() {
   const [, startTurn, , , , startNumber] = start.split(' ')
   const first = (startNumber - 1) * 2 + (startTurn === 'b' ? 1 : 0)
 
+  const taken = useMemo(() => takenIn(moves.slice(0, ply)), [moves, ply])
+  const lead = useMemo(() => leadIn(fen), [fen])
+
   const width = area ? area.width - MARGIN * 2 : 0
-  const boardSize = area ? Math.min(width, area.height - LINES_BAR - linesHeight(count) - REMARK_HEIGHT - NAME_HEIGHT - ROW_HEIGHT) : 0
+  const boardSize = area ? Math.min(width, area.height - LINES_BAR - linesHeight(count) - SIDE_HEIGHT * 2 - REMARK_HEIGHT - NAME_HEIGHT - ROW_HEIGHT) : 0
+
+  const side = (color) => <Side name={SIDES[color]} color={color} taken={taken[color]} lead={color === 'w' ? lead : -lead} width={boardSize} />
 
   return (
     <View style={styles.screen}>
@@ -219,6 +227,7 @@ export default function FreeBoard() {
                     <Text style={styles.hidden}>The best moves are hidden, so you can think for yourself first. Tap the eye to see them.</Text>
                   </View>
                 )}
+                {side(flipped ? 'w' : 'b')}
                 <Board
                   fen={fen}
                   width={boardSize}
@@ -234,6 +243,7 @@ export default function FreeBoard() {
                   onSquarePress={pressSquare}
                   onDrop={playMove}
                 />
+                {side(flipped ? 'b' : 'w')}
                 <Remark {...words} beat={`${ply} ${words.title}`} />
                 <View style={[styles.name, { width }]}>
                   <Text style={styles.nameText} numberOfLines={1}>

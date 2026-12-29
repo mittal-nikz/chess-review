@@ -14,12 +14,13 @@ const FILES = 'abcdefgh'
 // Each drawing is read once for every look, not once per piece.
 const drawings = {}
 const FIRST = LOOKS.teal.pieces
-function drawing(id, type) {
-  const paints = LOOKS[id].pieces
-  return (drawings[id + type] ??= parse(Object.keys(FIRST).reduce((xml, part) => xml.replaceAll(FIRST[part], paints[part]), PIECES[type])))
+function drawing(id, type, beside) {
+  const paints = (beside && LOOKS[id].beside) || LOOKS[id].pieces
+  return (drawings[id + type + (beside ? ' beside' : '')] ??= parse(Object.keys(FIRST).reduce((xml, part) => xml.replaceAll(FIRST[part], paints[part]), PIECES[type])))
 }
-export const Piece = memo(function Piece({ type, size, of = look.id }) {
-  return <SvgAst ast={drawing(of, type)} override={{ width: size, height: size }} />
+// `beside` is for one that's on the page instead of the board.
+export const Piece = memo(function Piece({ type, size, of = look.id, beside }) {
+  return <SvgAst ast={drawing(of, type, beside)} override={{ width: size, height: size }} />
 })
 
 // { e4: 'wP', ... } from a FEN.

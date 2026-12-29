@@ -18,6 +18,7 @@ from pathlib import Path
 DEV = '--dev' in sys.argv
 PACKAGE = 'io.github.mittalnikz.chessreview.app' + ('.dev' if DEV else '')
 ACCOUNT = 'erik'
+SECOND = 'jay'
 apk, out = sys.argv[1], Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
 report = []
@@ -263,6 +264,8 @@ tap(wait(r'^Back to the game$'))
 hold(wait(r'^Next move$'))
 wait(r'^Back to the report$')
 shot('11-board-end')
+rows = [label for node in nodes() for label in labels(node) if ' has taken ' in label]
+note(f'Taken pieces: {"worked" if len(set(rows)) == 2 else "FAILED"} {rows}')
 back()
 wait(r'^Walk through the game$')
 back()
@@ -340,8 +343,24 @@ time.sleep(2)
 shot('20-mate')
 note('Placing pieces: worked')
 
-# Every look: the app starts itself again each time.
+# A second player, and back to the first.
 back()
+tap(wait(f'^{ACCOUNT}, switch player$'))
+tap(wait(r'^Add a username$'))
+tap(wait(kind='android.widget.EditText'))
+adb('shell', 'input', 'text', SECOND)
+time.sleep(1)
+shot('22-add-player')
+tap(wait(r'^Add$'))
+tap(wait(f'^{SECOND}, switch player$', timeout=30))
+time.sleep(3)
+shot('22-players')
+tap(wait(f'^{ACCOUNT}$'))
+wait(f'^{ACCOUNT}, switch player$')
+wait(r'^Review latest game$')
+note('Switching player: worked')
+
+# Every look: the app starts itself again each time.
 for name in ('Classic', 'Night', 'Fresh'):
     tap(wait(r'^Choose a look$'))
     tap(wait(f'^{name}$'))

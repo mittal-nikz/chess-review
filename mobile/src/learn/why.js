@@ -4,6 +4,7 @@
 import { Chess } from 'chess.js'
 import { gainOn, ideasOf, other, play } from './motifs'
 import { capitalize } from '../format'
+import { pointsOf } from '../material'
 import { sanForUci } from '../shared'
 
 const NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
@@ -47,14 +48,35 @@ const both = (chess, squares) => {
   return names.length === 2 && names[0] === names[1] ? `both ${names[0]}s` : list(names.map((name) => `the ${name}`))
 }
 
-// What a good move does: { text, idea }.
-export function whyGood(fen, uci, mine = true) {
+// Taking back isn't winning a piece: the whole trade on that square counts, up
+// to the last move in `played`. Null when this move doesn't take back, or
+// when it really does win something.
+function takingBack(fenAfter, move, played) {
+  let trade = pointsOf(move.captured) - gainOn(fenAfter, move.to, other(move.color))
+  let from = played.length
+  let pawn = move.captured === 'p'
+  while (from > 0 && played[from - 1].captured && played[from - 1].to === move.to) {
+    from -= 1
+    const { color, captured } = played[from]
+    trade += color === move.color ? pointsOf(captured) : -pointsOf(captured)
+    pawn ||= color === move.color && captured === 'p'
+  }
+  if (!move.captured || from === played.length || trade >= 2) return null
+  if (trade < 0) return `takes the ${NAMES[move.captured]} in return.`
+  if (trade === 0) return 'takes back, so it’s an even trade.'
+  return pawn ? 'takes back, and the trade wins a pawn.' : 'takes back, and comes out slightly ahead.'
+}
+
+// What a good move does: { text, idea }. `played` are the moves before it.
+export function whyGood(fen, uci, mine = true, played = []) {
   const made = play(fen, uci)
   if (!made) return null
   const { chess, move } = made
   const [idea] = ideasOf(fen, uci)
   const { your, theirs } = voice(mine, move.color)
   const say = (text) => ({ text: `${move.san} ${text}`, idea: idea?.id ?? null })
+  const back = (!idea || idea.id === 'free') && takingBack(chess.fen(), move, played)
+  if (back) return say(back)
   switch (idea?.id) {
     case 'mate':
     case 'backrank':
@@ -178,8 +200,8 @@ const SMALL = new Set(['attack', 'pawn'])
 const BIG = new Set(['mate', 'backrank', 'fork', 'skewer', 'free'])
 
 // Everything the coach says about one mistake.
-export function explainMistake({ fen, uci, reply, better, before, after, mine = true }) {
-  const good = better ? whyGood(fen, better, mine) : null
+export function explainMistake({ fen, uci, reply, better, before, after, mine = true, played }) {
+  const good = better ? whyGood(fen, better, mine, played) : null
   let bad = whyBad({ fen, uci, reply, before, after, mine })
   const { you, them } = voice(mine, fen.split(' ')[1])
   const You = capitalize(you)

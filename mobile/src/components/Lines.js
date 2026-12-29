@@ -13,9 +13,9 @@ import { CHOICES } from '../useLines'
 import { readLine } from '../variation'
 
 export const LINES_BAR = 34
-const GAP = 8
+const GAP = 4
 // Five lines sit a little closer together than three.
-const rowHeight = (count) => (count > 3 ? 30 : 34)
+const rowHeight = (count) => (count > 3 ? 28 : 34)
 export const linesHeight = (count) => rowHeight(count) * count + GAP
 
 const EYE = 36

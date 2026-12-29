@@ -65,7 +65,7 @@ function describe({ exploring, move, moments, category, ending, text, betterMove
   }
 }
 
-export const REMARK_HEIGHT = 92
+export const REMARK_HEIGHT = 82
 
 // The coach's words in a small space, for under the board.
 export const Remark = memo(function Remark({ title, body, mood, beat, link, onLink }) {
@@ -296,7 +296,7 @@ export const Notation = memo(function Notation({ moves, ply, category, onSelectP
 const styles = StyleSheet.create({
   verdict: { flex: 1, alignSelf: 'stretch', maxHeight: 176, flexDirection: 'row', gap: 12, paddingHorizontal: 24, paddingTop: 4 },
   fill: { flex: 1 },
-  remark: { height: REMARK_HEIGHT, alignSelf: 'stretch', flexDirection: 'row', gap: 12, paddingHorizontal: 18, paddingTop: 12 },
+  remark: { height: REMARK_HEIGHT, alignSelf: 'stretch', flexDirection: 'row', gap: 12, paddingHorizontal: 18, paddingTop: 3 },
   remarkTop: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
   remarkTitle: { flex: 1, fontSize: 17, lineHeight: 22, fontWeight: 500, letterSpacing: -0.2 },
   remarkLink: { color: colors.accent, fontSize: 14.5, lineHeight: 22, fontWeight: 600 },
